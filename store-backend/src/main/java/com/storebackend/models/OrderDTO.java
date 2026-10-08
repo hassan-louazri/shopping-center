@@ -1,32 +1,27 @@
 package com.storebackend.models;
-import java.util.HashMap;
+import java.util.Map;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
 public class OrderDTO {
     private String user;
-    private HashMap<String, Integer> products;
-    private Double subtotal;
-    private Double shippingCost;
+    private Map<String, Integer> products;
+    private Long version;
+
+    public OrderDTO(String user, Map<String, Integer> products) {
+        this.user = user;
+        this.products = products;
+    }
 
     public String getUserId() {
         return this.user;
     }
 
-    public HashMap<String, Integer> getProducts() {
+    public Map<String, Integer> getProducts() {
         return this.products;
     }
 
-    public Double getSubtotal() {
-        return this.subtotal;
-    }
-
-    public Double getShippingCost() {
-        return this.shippingCost;
-    }
 }

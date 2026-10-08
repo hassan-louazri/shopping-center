@@ -1,0 +1,141 @@
+package com.storebackend.orderTests;
+
+import com.storebackend.config.RsaKeyConfiguration;
+import com.storebackend.config.WebConfig;
+import com.storebackend.controller.OrderController;
+import com.storebackend.controller.ProductController;
+import com.storebackend.entities.Order;
+import com.storebackend.entities.Product;
+import com.storebackend.entities.User;
+import com.storebackend.repository.OrderRepository;
+import com.storebackend.repository.ProductRepository;
+import com.storebackend.repository.UserRepository;
+import com.storebackend.security.SecurityConfig;
+import com.storebackend.service.OrderService;
+import com.storebackend.service.ProductService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.oauth2.jwt.*;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(controllers = {OrderController.class, ProductController.class}, properties = "rsa.generate-ephemeral-key=true")
+@ActiveProfiles("dev")
+@Import({SecurityConfig.class, RsaKeyConfiguration.class, WebConfig.class, OrderService.class})
+class OrderSecurityTest {
+    private static final String HASH = new BCryptPasswordEncoder(12).encode("password123");
+    @Autowired MockMvc mvc;
+    @Autowired JwtEncoder encoder;
+    @MockBean OrderRepository orders;
+    @MockBean ProductRepository products;
+    @MockBean UserRepository users;
+    @MockBean MongoTemplate mongo;
+    @MockBean ProductService inventory;
+
+    @BeforeEach void fixtures() {
+        for (String id : new String[]{"owner", "admin"}) {
+            User user = new User();
+            user.setId(id);
+            user.setPasswordHash(HASH);
+            user.setRole(id.equals("admin") ? "ADMIN" : "USER");
+            when(users.findByMail(id + "@example.com")).thenReturn(Optional.of(user));
+        }
+        Order order = new Order("other", Map.of("a", 1), BigDecimal.ONE, BigDecimal.ZERO);
+        order.setVersion(0L);
+        when(orders.findById("other-order")).thenReturn(Optional.of(order));
+    }
+
+    @Test void anonymousOrderReadsAndMutationsAreDenied() throws Exception {
+        mvc.perform(get("/api/v1/orders/other-order")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/orders").with(csrf()).contentType("application/json").content(basket("owner")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/orders/other-order").with(csrf()).contentType("application/json").content(basket("owner")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/orders/other-order").with(csrf())).andExpect(status().isUnauthorized());
+        verifyNoInteractions(mongo);
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"basic", "jwt"})
+    void otherUsersCannotReadReplaceCancelOrCreateOrdersForAnotherUser(String scheme) throws Exception {
+        String authorization = authorization(scheme, "owner");
+        mvc.perform(get("/api/v1/orders/other-order").header("Authorization", authorization)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/orders/other-order").with(csrf()).header("Authorization", authorization)
+                        .contentType("application/json").content(basket("other"))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/orders/other-order").with(csrf()).header("Authorization", authorization)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/orders").with(csrf()).header("Authorization", authorization)
+                        .contentType("application/json").content(basket("other"))).andExpect(status().isForbidden());
+        verifyNoInteractions(mongo);
+        verify(orders, never()).save(any());
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"basic", "jwt"})
+    void ordinaryUsersCannotModifyInventory(String scheme) throws Exception {
+        String authorization = authorization(scheme, "owner");
+        String body = "{\"name\":\"Item\",\"price\":1.25,\"quantity\":5}";
+        mvc.perform(post("/api/v1/products").with(csrf()).header("Authorization", authorization).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/products/a").with(csrf()).header("Authorization", authorization).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/products/a").with(csrf()).header("Authorization", authorization)).andExpect(status().isForbidden());
+        verifyNoInteractions(inventory);
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"basic", "jwt"})
+    void administratorCanReadAndMutateInventory(String scheme) throws Exception {
+        String authorization = authorization(scheme, "admin");
+        mvc.perform(get("/api/v1/orders/other-order").header("Authorization", authorization)).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/products/a").with(csrf()).header("Authorization", authorization)
+                        .contentType("application/json").content("{\"name\":\"Item\",\"price\":1.25,\"quantity\":0,\"version\":1}"))
+                .andExpect(status().isNoContent());
+        verify(inventory).updateProduct(eq("a"), any());
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"1.5", "2147483648", "null", "0", "-1"})
+    void invalidQuantitiesReturnBadRequest(String quantity) throws Exception {
+        mvc.perform(post("/api/v1/orders").header("Authorization", authorization("jwt", "owner"))
+                        .contentType("application/json").content("{\"user\":\"owner\",\"products\":{\"a\":" + quantity + "}}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(mongo);
+        verify(orders, never()).save(any());
+    }
+
+    @Test void clientAmountsAreIgnoredAndServerTotalsAreReturned() throws Exception {
+        when(users.existsById("owner")).thenReturn(true);
+        when(products.findById("a")).thenReturn(Optional.of(new Product("Item", new BigDecimal("0.10"), "", 2)));
+        when(mongo.updateFirst(any(), any(), eq(Product.class)))
+                .thenReturn(com.mongodb.client.result.UpdateResult.acknowledged(1, 1L, null));
+        when(orders.save(any())).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(post("/api/v1/orders").header("Authorization", authorization("jwt", "owner"))
+                        .contentType("application/json").content("{\"user\":\"owner\",\"products\":{\"a\":2},\"subtotal\":-999,\"shippingCost\":-99,\"total\":0}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.subtotal").value(0.20))
+                .andExpect(jsonPath("$.shippingCost").value(0)).andExpect(jsonPath("$.total").value(0.20));
+    }
+
+    private String basket(String user) { return "{\"user\":\"" + user + "\",\"products\":{\"a\":2},\"version\":0}"; }
+    private String authorization(String scheme, String id) {
+        if (scheme.equals("basic")) return "Basic " + Base64.getEncoder().encodeToString((id + "@example.com:password123").getBytes(StandardCharsets.UTF_8));
+        Instant now = Instant.now();
+        return "Bearer " + encoder.encode(JwtEncoderParameters.from(JwtClaimsSet.builder().subject(id)
+                .issuedAt(now).expiresAt(now.plusSeconds(300)).claim("scope", id.equals("admin") ? "USER ADMIN" : "USER").build())).getTokenValue();
+    }
+}

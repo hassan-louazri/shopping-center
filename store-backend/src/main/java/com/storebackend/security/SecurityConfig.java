@@ -7,32 +7,36 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.storebackend.config.RsakeysConfig;
+import com.storebackend.repository.UserRepository;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true)
-@Profile("dev")
+@EnableMethodSecurity
 public class SecurityConfig {
     private RsakeysConfig rsakeysConfig;
     private PasswordEncoder passwordEncoder;
@@ -42,10 +46,6 @@ public class SecurityConfig {
         this.passwordEncoder = passwordEncoder;
     }
 
-    //@Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
-        return authenticationConfiguration.getAuthenticationManager();
-    }
     @Bean
     public AuthenticationManager authenticationManager(UserDetailsService userDetailsService){
         var authProvider = new DaoAuthenticationProvider();
@@ -55,22 +55,46 @@ public class SecurityConfig {
     }
 
     @Bean
-    public UserDetailsService inMemoryUserDetailsManager(){
-        return new InMemoryUserDetailsManager(
-                User.withUsername("hassan").password(passwordEncoder.encode("1234")).authorities("USER").build(),
-                User.withUsername("mohamed").password(passwordEncoder.encode("1234")).authorities("USER").build(),
-                User.withUsername("anas").password(passwordEncoder.encode("1234")).authorities("USER","ADMIN").build()
-        );
+    public UserDetailsService userDetailsService(UserRepository repository){
+        return mail -> {
+            var user = repository.findByMail(mail)
+                    .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
+            // Legacy password fields are never used, even if they look like BCrypt.
+            String hash = user.getPasswordHash();
+            if (user.getId() == null || hash == null
+                    || !hash.matches("\\$2[aby]\\$(1[0-9]|2[0-9]|3[01])\\$[./A-Za-z0-9]{53}")
+                    || !("USER".equals(user.getRole()) || "ADMIN".equals(user.getRole()))) {
+                throw new UsernameNotFoundException("Invalid credentials");
+            }
+            String[] authorities = "ADMIN".equals(user.getRole())
+                    ? new String[]{"USER", "ADMIN"} : new String[]{"USER"};
+            return User.withUsername(user.getId()).password(hash).authorities(authorities).build();
+        };
     }
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
+        var authorities = new JwtGrantedAuthoritiesConverter();
+        authorities.setAuthorityPrefix("");
+        var authentication = new JwtAuthenticationConverter();
+        authentication.setJwtGrantedAuthoritiesConverter(authorities);
+        var csrfHandler = new CsrfTokenRequestAttributeHandler();
+        csrfHandler.setCsrfRequestAttributeName(null);
         return httpSecurity
-                .csrf(csrf->csrf.disable())
-                .authorizeRequests(auth->auth.requestMatchers("/token/**").permitAll())
-                .authorizeRequests(auth->auth.anyRequest().authenticated())
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(csrfHandler)
+                        .ignoringRequestMatchers("/token")
+                        .ignoringRequestMatchers(request -> {
+                            String authorization = request.getHeader("Authorization");
+                            return authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7);
+                        }))
+                .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/token", "/api/v1/users").permitAll()
+                        .anyRequest().authenticated())
                 .sessionManagement(sess->sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2ResourceServer((oauth2) -> oauth2
-                        .jwt(Customizer.withDefaults()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(authentication)))
                 .httpBasic(Customizer.withDefaults())
                 .build();
     }

@@ -1,5 +1,7 @@
 package com.storebackend.entities;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import com.storebackend.models.UserDTO;
@@ -9,7 +11,10 @@ public class User {
     @Id
     private String id;
     private String name;
-    private String password;
+    @JsonIgnore
+    private String passwordHash;
+    private String role = "USER";
+    @Indexed(unique = true)
     private String mail;
     private String phone;
     private String country;
@@ -19,18 +24,8 @@ public class User {
     public User() {
     }
 
-    public User(String name, String password, String mail, String phone, String country, String address) {
-        this.name = name;
-        this.password = password;
-        this.mail = mail;
-        this.phone = phone;
-        this.country = country;
-        this.address = address;
-    }
-
     public User(UserDTO userDTO) {
         this.name = userDTO.getName();
-        this.password = userDTO.getPassword();
         this.mail = userDTO.getMail();
         this.phone = userDTO.getPhone();
         this.country = userDTO.getCountry();
@@ -55,12 +50,20 @@ public class User {
         this.name = name;
     }
 
-    public String getPassword() {
-        return password;
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 
     public String getMail() {

@@ -1,5 +1,17 @@
 .token
 
+# JWT keys and local secrets must stay outside source control.
+# RSA signing keys
+store-backend/src/main/resources/certs/*.pem
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.env
+.env.*
+!.env.example
+
 store-backend/target
 store-backend/*.class
 store-backend/.mvn

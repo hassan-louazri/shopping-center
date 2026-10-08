@@ -1,14 +1,16 @@
 package com.storebackend.entities;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
+import java.math.BigDecimal;
 
 import com.storebackend.models.ProductDTO;
 
-import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 
-@AllArgsConstructor
 @NoArgsConstructor
 @Document(collection = "products") 
 public class Product {
@@ -17,16 +19,27 @@ public class Product {
     private String id;
     
     private String name;
-    private Double price;
+    @Field(targetType = FieldType.DECIMAL128)
+    private BigDecimal price;
     private String image;
     private Integer quantity;
+    @Version
+    private Long version;
 
-    public Product(String name, Double price, String image, Integer quantity) {
+    public Product(String name, BigDecimal price, String image, Integer quantity) {
         this.name = name;
         this.price = price;
         this.image = image;
         this.quantity = quantity;
     }
+
+    public Product(String id, String name, BigDecimal price, String image, Integer quantity) {
+        this(name, price, image, quantity);
+        this.id = id;
+    }
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 
     public Product(ProductDTO productDTO) {
         this.name = productDTO.getName();
@@ -51,11 +64,11 @@ public class Product {
         this.name = name;
     }
     
-    public Double getPrice() {
+    public BigDecimal getPrice() {
         return this.price;
     }
 
-    public void setPrice(Double price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
     

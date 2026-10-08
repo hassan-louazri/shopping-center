@@ -5,6 +5,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
 
 import java.util.Optional;
+import java.math.BigDecimal;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.modelmapper.ModelMapper;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import com.mongodb.client.result.UpdateResult;
+import com.mongodb.client.result.DeleteResult;
 
 import com.storebackend.entities.Product;
 import com.storebackend.exceptions.BadRequestException;
@@ -28,13 +33,13 @@ public class ProductServiceTest {
     @Mock
     private ProductRepository productRepository;
     @Mock
-    private ModelMapper mockMapper;
+    private MongoTemplate mongo;
     private ProductService productService;
 
     @BeforeEach
     void setUp() {
-        mockMapper = mock(ModelMapper.class);
-        productService = new ProductService(productRepository, mockMapper);
+        mongo = mock(MongoTemplate.class);
+        productService = new ProductService(productRepository, mongo);
     }
 
 
@@ -53,7 +58,7 @@ public class ProductServiceTest {
         Product expectedProduct = new Product(
             productId,
             "TestProduct",
-            999.0,
+            new BigDecimal("999.0"),
             "http://linkimage.com",
             1
         );
@@ -82,7 +87,7 @@ public class ProductServiceTest {
         // Given
         ProductDTO productDTO = new ProductDTO(
             "TestProduct",
-            999.0,
+            new BigDecimal("999.0"),
             "http://linkimage.com",
             1
         );
@@ -107,13 +112,13 @@ public class ProductServiceTest {
     void addProductAlreadyExists() {
         ProductDTO existingProductDTO = new ProductDTO(
             "Test Product",
-            366.0,
+            new BigDecimal("366.0"),
             "http://imageLink.com",
             1
         );
         ProductDTO newProductDTO = new ProductDTO(
             "Test Product",
-            450.0,
+            new BigDecimal("450.0"),
             "http://newimagelink.com",
             1
         );
@@ -134,7 +139,7 @@ public class ProductServiceTest {
         // Given
         ProductDTO productDTO = new ProductDTO(
             "TestProduct",
-            -1.99,
+            new BigDecimal("-1.99"),
             "http://imagelink.com",
             1
         );
@@ -150,10 +155,11 @@ public class ProductServiceTest {
         // Given
         String productId = "123productTestId!!!";
         given(productRepository.findById(productId)).willReturn(Optional.of(new Product()));
+        given(mongo.remove(any(Query.class), eq(Product.class))).willReturn(DeleteResult.acknowledged(1));
         // When 
         Boolean result = productService.deleteProduct(productId);
         // Then
-        verify(productRepository).deleteById(productId);
+        verify(mongo).remove(any(Query.class), eq(Product.class));
         assertThat(result).isTrue();
     }
 
@@ -181,23 +187,24 @@ public class ProductServiceTest {
         Product existingProduct = new Product(
             productId, 
             "Test Product",
-            367.0,
+            new BigDecimal("367.0"),
             "http://imageLink.com",
             2
         );
         ProductDTO updatedDTO = new ProductDTO(
             "Updated Test Product",
-            366.0,
+            new BigDecimal("366.0"),
             "http://imageLink.com",
             1
         );
-        given(productRepository.findById(productId)).willReturn(Optional.of(existingProduct));
+        given(productRepository.existsById(productId)).willReturn(true);
+        given(mongo.updateFirst(any(Query.class), any(Update.class), eq(Product.class))).willReturn(UpdateResult.acknowledged(1, 1L, null));
         // When
         productService.updateProduct(productId, updatedDTO);
         // Then
-        verify(productRepository).findById(productId);
-        verify(mockMapper).map(updatedDTO, existingProduct);
-        verify(productRepository).save(existingProduct);
+        verify(productRepository).existsById(productId);
+        verify(mongo).updateFirst(any(Query.class), any(Update.class), eq(Product.class));
+        verify(productRepository, never()).save(any());
     }
 
     @Test 
@@ -206,18 +213,17 @@ public class ProductServiceTest {
         String productId = "123productTestId!!!";
         ProductDTO updateDTO = new ProductDTO(
             productId, 
-            367.0,
+            new BigDecimal("367.0"),
             "http://imageLink.com",
             1    
         );
-        given(productRepository.findById(productId)).willReturn(Optional.empty());
-        
+
         // Then
         assertThatThrownBy(() -> productService.updateProduct(productId, updateDTO))
             .isInstanceOf(BadRequestException.class)
             .hasMessageContaining("Invalid Request.");
         
-        verify(productRepository).findById(productId);
+        verify(productRepository).existsById(productId);
     }
 
     @Test
@@ -225,7 +231,7 @@ public class ProductServiceTest {
         String productId = "123productTestId!!!";
         ProductDTO updatedDTO = new ProductDTO(
             productId, 
-            -367.0,
+            new BigDecimal("-367.0"),
             "http://imageLink.com",
             -10    
         );

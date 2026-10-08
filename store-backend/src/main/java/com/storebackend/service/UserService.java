@@ -7,8 +7,9 @@ import com.storebackend.models.UserDTO;
 import com.storebackend.repository.OrderRepository;
 import com.storebackend.repository.UserRepository;
 
-import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -16,34 +17,35 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class UserService {
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserService(UserRepository userRepository, OrderRepository orderRepository) {
+    public UserService(UserRepository userRepository, OrderRepository orderRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.orderRepository = orderRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public User createUser(UserDTO userDTO) {
+        if(!userValidator(userDTO)) {
+            throw new BadRequestException("Invalid Request. Please check user data.");
+        }
         // check if user already exists
         Optional<User> exists = userRepository.findByMail(userDTO.getMail());
         if(exists.isPresent()) {
             throw new BadRequestException("Invalid Request. User already exists.");
         }
 
-        // check user info (email, phone, country)
-        if(!userValidator(userDTO)) {
-            throw new BadRequestException("Invalid Request. Please check user data.");
-        };
-
-        User user = modelMapper.map(userDTO, User.class);
-        return userRepository.save(user);
+        User user = new User(userDTO);
+        user.setPasswordHash(passwordEncoder.encode(userDTO.getPassword()));
+        user.setRole("USER");
+        return saveUser(user);
     }
 
     public Optional<User> getUserById(String id) {
@@ -66,8 +68,16 @@ public class UserService {
         Optional<User> optionalUser = userRepository.findById(id);
         if (optionalUser.isPresent()) {
             User user = optionalUser.get();
-            modelMapper.map(userDTO, user);
-            userRepository.save(user);
+            if (userRepository.findByMail(userDTO.getMail()).filter(other -> !id.equals(other.getId())).isPresent()) {
+                throw new BadRequestException("Invalid Request. User already exists.");
+            }
+            user.setName(userDTO.getName());
+            user.setMail(userDTO.getMail());
+            user.setPhone(userDTO.getPhone());
+            user.setCountry(userDTO.getCountry());
+            user.setAddress(userDTO.getAddress());
+            user.setPasswordHash(passwordEncoder.encode(userDTO.getPassword()));
+            saveUser(user);
         } else {
             throw new BadRequestException("Invalid Request. User with id: " + id + " not found.");
         }
@@ -95,7 +105,19 @@ public class UserService {
     }
 
     private boolean userValidator(UserDTO userDTO) {
-        return validateEmail(userDTO.getMail()) && validatePhone(userDTO.getPhone()) && validateCountry(userDTO.getCountry());
+        return userDTO != null && userDTO.getPassword() != null && !userDTO.getPassword().isBlank()
+                && userDTO.getPassword().length() >= 8
+                && userDTO.getPassword().getBytes(StandardCharsets.UTF_8).length <= 72
+                && userDTO.getMail() != null && userDTO.getPhone() != null && userDTO.getCountry() != null
+                && validateEmail(userDTO.getMail()) && validatePhone(userDTO.getPhone()) && validateCountry(userDTO.getCountry());
+    }
+
+    private User saveUser(User user) {
+        try {
+            return userRepository.save(user);
+        } catch (DuplicateKeyException e) {
+            throw new BadRequestException("Invalid Request. User already exists.");
+        }
     }
 
     private boolean validateEmail(String mail) {
@@ -106,7 +128,7 @@ public class UserService {
     }
 
     private boolean validatePhone(String phone) {
-        String phoneRegex = "^(\\\\+\\\\d{1,3}[- ]?)?\\\\d{10}$";
+        String phoneRegex = "^(\\+\\d{1,3}[- ]?)?\\d{10}$";
         Pattern pattern = Pattern.compile(phoneRegex);
         Matcher matcher = pattern.matcher(phone);
         return matcher.matches();

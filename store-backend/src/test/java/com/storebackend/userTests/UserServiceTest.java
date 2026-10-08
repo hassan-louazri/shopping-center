@@ -8,11 +8,12 @@ import com.storebackend.repository.OrderRepository;
 import com.storebackend.repository.UserRepository;
 import com.storebackend.service.UserService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +33,12 @@ class UserServiceTest {
     @Mock
     private OrderRepository orderRepository;
 
-    @InjectMocks
     private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        userService = new UserService(userRepository, orderRepository, new BCryptPasswordEncoder(12));
+    }
 
     // @BeforeEach
     // void setUp() {
@@ -46,7 +51,6 @@ class UserServiceTest {
         UserDTO userDTO = new UserDTO("John Doe", "password123", "invalidEmail", "123456789", "Morocco", "123 Street");
 
         // Simuler le comportement du UserRepository pour findByMail
-        when(userRepository.findByMail(anyString())).thenReturn(Optional.empty());
 
         // Assurez-vous que lorsque la méthode createUser est appelée avec des données utilisateur invalides,
         // elle lève une BadRequestException
@@ -55,7 +59,7 @@ class UserServiceTest {
 
     @Test
     void createUserAlreadyExists() {
-        UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "123456789", "USA", "123 Street");
+        UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "1234567890", "USA", "123 Street");
         when(userRepository.findByMail(userDTO.getMail())).thenReturn(Optional.of(new User()));
 
         assertThrows(BadRequestException.class, () -> userService.createUser(userDTO));
@@ -95,7 +99,7 @@ class UserServiceTest {
     void updateUserWhenUserDoesNotExist() {
         // Arrange
         String userId = "someId";
-        UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "123456789", "USA", "123 Street");
+        UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "1234567890", "USA", "123 Street");
         when(userRepository.findById(userId)).thenReturn(Optional.empty()); // Simuler un utilisateur inexistant
 
         // Act & Assert
@@ -108,12 +112,10 @@ class UserServiceTest {
         // Arrange
         String userId = "someId";
         UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "invalidPhone", "USA", "123 Street");
-        // Simuler un utilisateur non trouvé dans la base de données
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         // Act & Assert
         BadRequestException exception = assertThrows(BadRequestException.class, () -> userService.updateUser(userId, userDTO));
-        assertEquals("Invalid Request. User with id: " + userId + " not found.", exception.getMessage());
+        assertEquals("Invalid request. Incorrect information was provided.", exception.getMessage());
     }
 
 
@@ -122,7 +124,7 @@ class UserServiceTest {
     @Test
     void updateUserDoesNotExist() {
         String userId = "nonExistentId";
-        UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "+123456789", "USA", "123 Street");
+        UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "1234567890", "USA", "123 Street");
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         assertThrows(BadRequestException.class, () -> userService.updateUser(userId, userDTO));

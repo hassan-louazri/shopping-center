@@ -1,3 +1,9 @@
 spring.data.mongodb.uri=
-rsa.public-key=
-rsa.private-key=
+# Order mutations require a MongoDB replica set; see ORDERS.md.
+# Server-side flat shipping charge, in the same currency units as product prices.
+orders.shipping-cost=${ORDER_SHIPPING_COST:0.00}
+# Supply file URIs for secret-mounted PEM files, never key contents.
+rsa.public-key=${RSA_PUBLIC_KEY:}
+rsa.private-key=${RSA_PRIVATE_KEY:}
+# Explicit opt-in, allowed only when dev is the sole active profile.
+rsa.generate-ephemeral-key=${RSA_GENERATE_EPHEMERAL_KEY:false}

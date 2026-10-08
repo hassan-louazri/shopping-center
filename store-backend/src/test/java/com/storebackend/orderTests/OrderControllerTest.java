@@ -10,8 +10,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import com.storebackend.security.TestSecurityConfig;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,8 +26,8 @@ import com.storebackend.exceptions.BadRequestException;
 import com.storebackend.models.OrderDTO;
 import com.storebackend.service.OrderService;
 
-@SpringBootTest
-@AutoConfigureMockMvc // Cette annotation configure automatiquement MockMvc pour vous
+@WebMvcTest(OrderController.class)
+@Import(TestSecurityConfig.class)
 @ExtendWith(MockitoExtension.class)
 public class OrderControllerTest {
     
@@ -71,7 +72,7 @@ public class OrderControllerTest {
     void newOrderValidInput() throws Exception {
         // Given
         OrderDTO validOrderDTO = new OrderDTO();
-        Order newOrder = new Order(validOrderDTO);
+        Order newOrder = new Order();
         given(orderService.newOrder(validOrderDTO)).willReturn(newOrder);
         // When
         ResultActions response = mockMvc
@@ -85,7 +86,7 @@ public class OrderControllerTest {
     @Test
     void newOrderInvalidInput() throws Exception {
         // Given
-        OrderDTO invalidOrderDTO = new OrderDTO("testUsrr", new HashMap<>(), -100.0, 500.0);
+        OrderDTO invalidOrderDTO = new OrderDTO("testUsrr", new HashMap<>());
         given(orderService.newOrder(invalidOrderDTO)).willThrow(new BadRequestException("Invalid Request. Number can't be negative."));
         // When
         ResultActions response = mockMvc.perform(MockMvcRequestBuilders.post(apiUrl)

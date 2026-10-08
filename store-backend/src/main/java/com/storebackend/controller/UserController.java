@@ -4,6 +4,7 @@ import com.storebackend.entities.Order;
 import com.storebackend.entities.User;
 import com.storebackend.exceptions.BadRequestException;
 import com.storebackend.models.UserDTO;
+import com.storebackend.models.UserResponse;
 import com.storebackend.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -29,7 +30,7 @@ public class UserController {
     public ResponseEntity<?> createUser(@RequestBody UserDTO userDTO) {
         try {
             User newUser = userService.createUser(userDTO);
-            return ResponseEntity.ok(newUser);
+            return ResponseEntity.ok(UserResponse.from(newUser));
         } catch (BadRequestException e) {
             return ResponseEntity.badRequest().body("Invalid Request: Cannot create new User.");
         } catch (RuntimeException e) {
@@ -38,30 +39,34 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable String id) {
+    @PreAuthorize("hasAuthority('ADMIN') or (hasAuthority('USER') and #id == authentication.name)")
+    public ResponseEntity<UserResponse> getUserById(@PathVariable String id) {
         Optional<User> user = userService.getUserById(id);
-        return user.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+        return user.map(UserResponse::from).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{id}/orders")
+    @PreAuthorize("hasAuthority('ADMIN') or (hasAuthority('USER') and #id == authentication.name)")
     public ResponseEntity<List<Order>> getUserOrders(@PathVariable String id) {
         List<Order> userOrders = userService.getUserOrders(id);
         return ResponseEntity.ok(userOrders);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN') or (hasAuthority('USER') and #id == authentication.name)")
     public ResponseEntity<?> updateUser(@PathVariable String id, @RequestBody UserDTO userDTO) {
         try {
             userService.updateUser(id, userDTO);
             return ResponseEntity.noContent().build();    
         } catch (BadRequestException e) {
-            return ResponseEntity.badRequest().body("Invalid Request: " + e);
+            return ResponseEntity.badRequest().body("Invalid Request: Cannot update User.");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body("Illegal Argument: " + e);
         }
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN') or (hasAuthority('USER') and #id == authentication.name)")
     public ResponseEntity<?> deleteUser(@PathVariable String id) {
         try {
             userService.deleteUser(id);
@@ -74,8 +79,8 @@ public class UserController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
-    public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        return ResponseEntity.ok(userService.getAllUsers().stream().map(UserResponse::from).toList());
     }
 }

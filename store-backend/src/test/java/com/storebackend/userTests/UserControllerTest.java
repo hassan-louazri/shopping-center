@@ -1,6 +1,7 @@
 package com.storebackend.userTests;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.doThrow;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -14,8 +15,9 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import com.storebackend.security.TestSecurityConfig;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,8 +31,8 @@ import com.storebackend.exceptions.BadRequestException;
 import com.storebackend.models.UserDTO;
 import com.storebackend.service.UserService;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@WebMvcTest(UserController.class)
+@Import(TestSecurityConfig.class)
 @ExtendWith(MockitoExtension.class)
 public class UserControllerTest {
 
@@ -170,7 +172,7 @@ public class UserControllerTest {
                                         "15 Random street, State, 52022"
                                         );
         // When
-
+        doThrow(new BadRequestException("Invalid data")).when(userService).updateUser(userId, invalidUserDto);
         ResultActions response = mockMvc.perform(MockMvcRequestBuilders.put(apiUrl + "/{id}", userId)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(asJsonString(invalidUserDto)));
@@ -225,6 +227,11 @@ public class UserControllerTest {
 
     private static String asJsonString(Object obj) throws Exception {
         ObjectMapper objectMapper = new ObjectMapper();
+        if (obj instanceof UserDTO user) {
+            var json = objectMapper.valueToTree(user);
+            ((com.fasterxml.jackson.databind.node.ObjectNode) json).put("password", user.getPassword());
+            return objectMapper.writeValueAsString(json);
+        }
         return objectMapper.writeValueAsString(obj);
     }
 }
