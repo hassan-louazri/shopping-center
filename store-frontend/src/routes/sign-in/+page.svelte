@@ -9,7 +9,7 @@
 <svelte:head><title>{create ? 'Create account' : 'Sign in'} | Orma</title></svelte:head>
 <section class="narrow section stack">
   <h1>{create ? 'Create account' : 'Sign in'}</h1>
-  {#if next === '/checkout'}
+  {#if next.startsWith('/checkout')}
     <p>Keep your bag and track your order. {create ? 'You can enter a delivery address at checkout.' : 'Sign in to continue to checkout.'}</p>
   {:else}
     <p class="muted">{create ? 'Save your details and follow your orders.' : 'Access your orders and contact details.'}</p>

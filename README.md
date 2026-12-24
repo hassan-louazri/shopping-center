@@ -36,7 +36,7 @@ The first start seeds 12 products. Later starts preserve your edits. Use a fresh
 4. Open [Shop desk](http://127.0.0.1:5173/admin) in the staff window. Refresh the queue, open the order, arrange handoff by phone, start preparing and mark it ready.
 5. Confirm cash only after collecting it and handing over the goods. The order moves to Completed. Refresh the customer receipt to see the payment time. Use **Print order** for a paper copy.
 
-No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. The bag remains on that browser when a session expires.
+No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. If prompted, sign in again with the same account. The browser keeps the bag and returns you to the selected checkout method. Review the details again before submitting. Unsaved text is discarded. Staff should check the latest order status before repeating a payment action.
 
 Use **Shop desk → Products** to add stock, publish or edit products and mark pieces as featured. Typing a new category adds it to the shop filters. Zero stock keeps a sold-out listing visible. Removal needs confirmation and is blocked while any open order reserves the product. Reload a stale edit before retrying.
 

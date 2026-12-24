@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { destination, contactFields, contactError } from '../src/lib/account.ts';
 
 test('sign-in can only return to a known local page', () => {
-  for (const value of ['//outside.test', '/\\outside.test', '/checkout?next=//other', '/orders/../bad', '', null]) {
+  for (const value of ['//outside.test', '/\\outside.test', '/checkout?next=//other',
+    '/checkout?method=PICKUP&next=//other', '/orders/../bad', '', null]) {
     assert.equal(destination(value), '/account');
   }
   assert.equal(destination('/checkout'), '/checkout');
+  assert.equal(destination('/checkout?method=PICKUP'), '/checkout?method=PICKUP');
   assert.equal(destination('/admin/products/123-abc'), '/admin/products/123-abc');
 });
 

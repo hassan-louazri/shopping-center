@@ -8,6 +8,7 @@ export type Contact = {
 export type Profile = Contact & { id: string; mail: string; role: 'USER' | 'ADMIN' };
 
 export function destination(value: string | null) {
+  if (value === '/checkout?method=PICKUP') return value;
   return value && /^\/(?:account|checkout|orders\/[\w-]{1,100}|admin(?:\/(?:products|orders)(?:\/[\w-]{1,100})?)?)$/.test(value)
     ? value : '/account';
 }

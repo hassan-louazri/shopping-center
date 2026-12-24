@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createCustomer } from './accounts.ts';
+import { createCustomer, login } from './accounts.ts';
 
 async function addItem(page: Page, name: string) {
   await page.goto('/shop');
@@ -33,6 +33,23 @@ test('a guest can register with a full bag, pay on delivery and cancel before pr
   await page.getByRole('button', { name: 'Confirm cancellation' }).click();
   await expect(page.getByRole('heading', { name: 'Cancelled' })).toBeVisible();
   await expect(page.getByText('No payment due.')).toBeVisible();
+});
+
+test('a session timeout preserves pickup and requires another explicit order confirmation', async ({ page, context }) => {
+  const { email, password } = await createCustomer(page);
+  await addItem(page, 'Miro Walnut Tray');
+  await page.goto('/checkout?method=PICKUP');
+  const key = await page.locator('input[name=requestId]').inputValue();
+  await context.clearCookies({ name: 'session' });
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByText(/Sign in to continue to checkout/)).toBeVisible();
+  await login(page, email, password);
+  await expect(page).toHaveURL('/checkout?method=PICKUP');
+  await expect(page.locator('input[name=requestId]')).toHaveValue(key);
+  await expect(page.getByLabel('Delivery address')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Place order' })).toBeEnabled();
+  await page.goto('/account');
+  await expect(page.getByText('You haven’t placed an order yet.')).toBeVisible();
 });
 
 test('pickup, stale quote rejection and recovery after a lost response', async ({ page, context }) => {

@@ -32,7 +32,10 @@ export async function register(input: { name: string; phone: string; mail: strin
 
 function requireLogin(event: RequestEvent) {
   event.cookies.delete('session', { path: '/' });
-  redirect(303, '/sign-in?next=' + encodeURIComponent(destination(event.url.pathname)));
+  const { pathname, searchParams } = event.url;
+  const next = pathname === '/checkout' && searchParams.get('method') === 'PICKUP'
+    ? '/checkout?method=PICKUP' : destination(pathname);
+  redirect(303, '/sign-in?next=' + encodeURIComponent(next));
 }
 
 // Spring authorizes every private request. Only the server forwards the session credential.
