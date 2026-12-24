@@ -110,6 +110,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/token", "/api/v1/users").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/shop", "/api/v1/shop/countries",
                                 "/api/v1/products", "/api/v1/products/*").permitAll()
                         .anyRequest().authenticated())

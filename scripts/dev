@@ -6,11 +6,17 @@ cd "$(dirname "$0")/.."
 root=$PWD
 case "${1:-}" in
   '') db=shop_dev; db_port=27078; api_port=8080; web_port=5173; mode=dev ;;
-  --verify) db="shop_test_$$"; db_port=27079; api_port=18080; web_port=15173; mode=test ;;
+  --verify) db="shop_test_$(date +%s)$$"; db_port=27079; api_port=18080; web_port=15173; mode=test ;;
   *) echo 'Usage: ./scripts/dev or ./scripts/check' >&2; exit 1 ;;
 esac
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number);
   if (major < 22 || (major === 22 && minor < 17)) throw new Error("Use Node.js 22.17 or newer")'
+mkdir -p .shop
+if command -v flock >/dev/null; then
+  # npm ci and the two builds share one working tree, even on different ports.
+  exec 9>.shop/build.lock
+  flock -n 9 || { echo 'This checkout is busy. Stop dev or check before starting another run.' >&2; exit 1; }
+fi
 if [[ $(uname -sm) == 'Linux x86_64' ]]; then
   ./scripts/bootstrap
   export JAVA_HOME="$root/.shop/tools/jdk"
@@ -44,14 +50,23 @@ if [[ $mode == test ]]; then
   ./node_modules/.bin/playwright install chromium --only-shell
 fi
 
-mongo_pid='' api_pid='' web_pid=''
+mongo_pid='' api_pid='' web_pid='' keys=''
+stop() {
+  if [[ -n $1 ]]; then
+    kill "$1" 2>/dev/null || true
+    wait "$1" 2>/dev/null || true
+  fi
+}
 cleanup() {
-  for pid in "$web_pid" "$api_pid" "$mongo_pid"; do
-    if [[ -n $pid ]]; then
-      kill "$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
-    fi
-  done
+  stop "$web_pid"
+  stop "$api_pid"
+  stop "$mongo_pid"
+  if [[ -n $keys ]]; then
+    for key in "$keys/private.pem" "$keys/public.pem"; do
+      if [[ -f $key ]]; then unlink "$key"; fi
+    done
+    rmdir "$keys"
+  fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -67,11 +82,35 @@ if [[ $mode == test ]]; then goals=(verify); fi
 env -u SHOP_CURRENCY -u SHOP_PICKUP -u ORDER_SHIPPING_COST \
   mvn -B -ntp "-Dmaven.repo.local=$root/.shop/maven-repository" "${goals[@]}"
 if [[ $mode == test ]]; then
+  jar tf target/store-backend-*.jar > "$state/jar-contents.txt"
+  if grep -Eq '\.(pem|key|jks|p12|pfx)$|TestSecurityConfig|GenerateKeyPair' "$state/jar-contents.txt"; then
+    echo 'Unexpected signing key or test configuration in the application archive.' >&2
+    exit 1
+  fi
+  keys=$(mktemp -d "$state/keys.XXXXXXXX")
+  key_uri=$(node --input-type=module - "$keys" <<'NODE'
+import { generateKeyPairSync } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const path = process.argv[2];
+const keys = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: { format: 'pem', type: 'spki' },
+  privateKeyEncoding: { format: 'pem', type: 'pkcs8' }
+});
+writeFileSync(path + '/private.pem', keys.privateKey, { flag: 'wx', mode: 0o600 });
+writeFileSync(path + '/public.pem', keys.publicKey, { flag: 'wx', mode: 0o600 });
+console.log(pathToFileURL(path).href);
+NODE
+)
+  export SPRING_PROFILES_ACTIVE=prod RSA_PRIVATE_KEY="$key_uri/private.pem" RSA_PUBLIC_KEY="$key_uri/public.pem"
   export SHOP_CURRENCY=EUR SHOP_PICKUP='Test studio, by appointment' ORDER_SHIPPING_COST=4.50
+else
+  export SPRING_PROFILES_ACTIVE=dev RSA_GENERATE_EPHEMERAL_KEY=true
 fi
-export SPRING_PROFILES_ACTIVE=dev RSA_GENERATE_EPHEMERAL_KEY=true
 java -jar target/store-backend-*.jar --server.address="$HOST" --server.port="$api_port" >"$state/api.log" 2>&1 &
 api_pid=$!
+unset RSA_PRIVATE_KEY RSA_PUBLIC_KEY
 
 wait_for() {
   local pid=$1 url=$2 log=$3
@@ -84,13 +123,27 @@ wait_for() {
   return 1
 }
 
-wait_for "$api_pid" "$SHOP_API_URL/api/v1/shop" "$state/api.log"
+wait_for "$api_pid" "$SHOP_API_URL/actuator/health/readiness" "$state/api.log"
 cd "$root/store-frontend"
 if [[ $mode == test ]]; then
+  for probe in liveness readiness; do
+    [[ $(curl --noproxy '*' -fsS --max-time 5 "$SHOP_API_URL/actuator/health/$probe") == '{"status":"UP"}' ]]
+  done
+  [[ $(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' "$SHOP_API_URL/actuator/health") == 401 ]]
   node dist >"$state/web.log" 2>&1 &
   web_pid=$!
   wait_for "$web_pid" "$ORIGIN/" "$state/web.log"
   npm run test:e2e
+  stop "$api_pid"
+  api_pid=''
+  for route in health ''; do
+    status=$(curl --noproxy '*' -sS --max-time 8 -o "$state/outage" -w '%{http_code}' "$ORIGIN/$route")
+    [[ $status == 503 ]] || { echo "Expected /$route to return 503 during an outage, got $status." >&2; exit 1; }
+  done
+  grep -Fq 'check your orders before retrying' "$state/outage"
+  echo 'Verified private probes, safe packaging and customer guidance during an API outage.'
+  stop "$web_pid"
+  web_pid=''
   node scripts/local.mjs clean "$db" "$mongo_pid"
 else
   ./node_modules/.bin/vite dev --host "$HOST" --port "$PORT" --strictPort >"$state/web.log" 2>&1 &

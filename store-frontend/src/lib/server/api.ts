@@ -5,7 +5,7 @@ import type { Product } from '#lib/catalog.ts';
 export async function request(path: string, init: RequestInit = {}) {
   const origin = process.env.SHOP_API_URL || 'http://127.0.0.1:8080';
   try {
-    return await fetch(origin + path, { ...init, redirect: 'error', signal: AbortSignal.timeout(10000) });
+    return await fetch(origin + path, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(10000) });
   } catch {
     error(503, 'The shop is temporarily unavailable. Please try again in a moment.');
   }
