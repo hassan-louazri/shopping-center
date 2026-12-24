@@ -1,0 +1,54 @@
+# How the shop works
+
+One shop owns the products and sells directly to customers. A shop operator manages stock, contacts customers and records cash at handoff. This is a small catalog with a single currency and a flat delivery charge. See [decision 001](decisions/001-platform.md) for the platform choice.
+
+```text
+Browser
+  │ HTML, same-origin forms, HTTP-only cookies
+  ▼
+SvelteKit on Node   ── private HTTP ──▶   Spring Boot   ──▶   MongoDB replica set
+  │                                      │                  users
+  ├─ pages, actions, error views          ├─ identity         products
+  ├─ device bag and saved list           ├─ pricing          orders
+  └─ journal and static images           └─ transactions
+```
+
+## Where a change belongs
+
+| Concern | Start here |
+| --- | --- |
+| Product page, discovery and search | [Web routes](../store-frontend/src/routes/), [catalog helpers](../store-frontend/src/lib/catalog.ts), [ProductService](../store-backend/src/main/java/com/storebackend/service/ProductService.java) |
+| Login, registration and contact | [Web session](../store-frontend/src/lib/server/session.ts), [Spring security](../store-backend/src/main/java/com/storebackend/security/SecurityConfig.java), [account policy](../store-backend/AUTHENTICATION.md) |
+| Bag and checkout | [Bag actions](../store-frontend/src/lib/server/bag.ts), [checkout actions](../store-frontend/src/routes/checkout/+page.server.ts), [Checkout](../store-backend/src/main/java/com/storebackend/models/Checkout.java) |
+| Fulfillment, cancellation and reports of payment | [Shop desk](../store-frontend/src/routes/admin/), [OrderService](../store-backend/src/main/java/com/storebackend/service/OrderService.java), [Order](../store-backend/src/main/java/com/storebackend/entities/Order.java) |
+| Samples, content and media | [Local seed](../store-frontend/scripts/demo.mjs), [journal](../store-frontend/src/lib/journal.ts), [photos and illustrations](../store-frontend/src/lib/ProductImage.svelte) |
+
+## Boundary between the web app and the API
+
+SvelteKit renders the initial page, handles same-origin form submissions and calls Spring from the server. The application rejects writes without a matching Origin header. The web session cookie is HTTP-only, SameSite=Lax and secure outside loopback HTTP. Only the access token is forwarded to Spring on authenticated requests. Registration obtains a separate CSRF challenge from Spring. Server-rendered pages use private, no-store responses. Set `ORIGIN` at the reverse proxy boundary as described in [operations](OPERATIONS.md).
+
+The bag and saved list are untrusted device cookies with a 30-day lifetime. They contain product IDs and quantities. Changing the bag rotates the checkout UUID. Spring owns all stock and authorization decisions. No reservation is made for a bag. Price, contact and product data are rechecked on submission. The main purchase path also works with native HTML forms when client scripts are disabled.
+
+## A sale from click to cash
+
+1. A signed-in buyer reviews up to 20 products with up to 99 units each. Delivery requires an address. Pickup records the pickup instructions and leaves out private delivery fields.
+2. Spring checks the authenticated owner, looks up the checkout UUID and runs the reservation against current inventory. A changed quote aborts the sale. A matching replay returns the same receipt, even after a price change.
+3. The buyer sees the receipt in their account. Staff see the order in the open queue and arrange handoff by phone. Refresh the queue to receive updates.
+4. Staff progress the order and confirm the full amount in cash at handoff. The order keeps the original names, prices, currency, charge, contact and image references. A printout includes the order details and payment status. It omits images, navigation and interactive controls.
+5. If a response is lost, check the buyer’s history or reopen checkout with the same bag. Do this before modifying the bag, switching users or clearing cookies. A different UUID represents a different purchase.
+
+| State | Payment | Who can act |
+| --- | --- | --- |
+| Placed | Due | Staff begin preparing. Buyer or staff can cancel. |
+| Preparing | Due | Staff mark ready or cancel. |
+| Ready | Due | Staff confirm handoff and payment, or cancel before payment. |
+| Completed | Paid | Final. The API stores the payment time and staff ID. Only the time appears on the receipt. |
+| Cancelled | Void | Final. Stock is returned once. |
+
+The [transaction rules](../store-backend/ORDERS.md) cover races and legacy records. The [API reference](API.md) describes the wire format.
+
+## Changes and verification
+
+Start with a failing regression at the boundary where the problem appears. Run the narrowest affected test, then `./scripts/check` before integrating. The script verifies production packaging with temporary signing files and a private test database. It compares the full synthetic dataset and indexes after an archive restore. The [browser tests](../store-frontend/tests/browser/) cover keyboard access, narrow screens, both sales paths, conflict handling, outage readiness and delayed scripts. Automated accessibility checks complement manual testing with real devices and assistive technology.
+
+The local launcher and tests are the only paths that seed demo data. The production application never installs a default administrator. Adding independent sellers would change ownership, permissions, settlement and order splitting. It is outside this release.

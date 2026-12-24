@@ -1,10 +1,10 @@
 # Shopping Center
 
-Orma is a single-shop storefront for physical goods. Spring Boot owns accounts, catalog, inventory and order transactions. SvelteKit renders the web app. The included homewares and photos are demo content.
+Orma is a single-shop storefront for physical goods. Spring Boot owns accounts, catalog, inventory and order transactions. SvelteKit renders the web app. The included homewares, journal and optional photography are demo content. Customers pay in cash on delivery or pickup.
 
 ## Start locally
 
-Use Bash, Node.js 22.17+ with npm, curl, tar and sha256sum on Linux x86-64. From the repository root run
+Use Bash 4.3+, Node.js 22.17+ with npm, curl, tar, gzip and sha256sum on Linux x86-64. From the repository root run
 
 ```bash
 ./scripts/dev
@@ -18,7 +18,15 @@ Open [127.0.0.1:5173](http://127.0.0.1:5173). Ctrl+C stops the web process, API 
 | Spring | 8080 | 18080 |
 | MongoDB | 27078 | 27079 |
 
-On another OS, supply Java 17, Maven 3.9+, the MongoDB 8 server and Bash with `wait -n` in PATH. The automated bootstrap is tested on Linux x86-64. Logs and caches live in `.shop/`. Optional local photography belongs in `store-frontend/static/images/` before the build. A fresh checkout uses original vector illustrations.
+On another platform, supply Java 17, Maven 3.9+, MongoDB 8 and Bash with `wait -n` in PATH. Verification also needs MongoDB Database Tools with `mongodump` and `mongorestore`. The automatic installer targets Linux x86-64. Logs and Java tools live in `.shop/`. npm and Playwright also use their normal caches. A fresh checkout uses original vector illustrations. Place licensed local images in `store-frontend/static/images/` before startup or building.
+
+Development defaults to EUR, free delivery and pickup by appointment. To try a flat fee and different pickup instructions start the shop with
+
+```bash
+ORDER_SHIPPING_COST=4.50 SHOP_PICKUP='Collect at the front desk' ./scripts/dev
+```
+
+The first start seeds 12 products. Later starts preserve your edits. Use a fresh database for a different currency. Changing `SHOP_CURRENCY` reinterprets existing product prices without converting them.
 
 ## Try a sale
 
@@ -26,7 +34,7 @@ On another OS, supply Java 17, Maven 3.9+, the MongoDB 8 server and Bash with `w
 2. Leave the shop running. In a second terminal run `./scripts/admin` and enter that exact email. The command checks the local database process before granting the role. Sign out and back in to obtain staff permissions.
 3. In a private window, shop as a separate customer. Add a few pieces and go through checkout. Choose home delivery or free pickup. Registration preserves the bag.
 4. Open [Shop desk](http://127.0.0.1:5173/admin) in the staff window. Refresh the queue, open the order, arrange handoff by phone, start preparing and mark it ready.
-5. Confirm cash only after collecting it and handing over the goods. The order moves to Completed. Refresh the customer receipt to see the payment.
+5. Confirm cash only after collecting it and handing over the goods. The order moves to Completed. Refresh the customer receipt to see the payment time. Use **Print order** for a paper copy.
 
 No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. The bag remains on that browser when a session expires.
 
@@ -40,6 +48,8 @@ Stop the development processes first so the builds have exclusive use of the out
 ./scripts/check
 ```
 
-This installs the npm lockfile, checks TypeScript and Svelte, runs Node tests, builds the site, installs Playwright Chromium, runs Maven verification including real database transactions, and tests the packaged shop in Chromium. The test database, logs and ports are separate. If the browser reports missing shared libraries, use a supported Linux CI image or workstation with Chromium runtime libraries.
+This runs type, unit, database, packaging, browser, outage and restore checks. The test database, logs and ports are separate. If the browser reports missing shared libraries, use a supported Linux CI image or workstation with Chromium runtime libraries. For troubleshooting and focused checks see [Testing](docs/TESTING.md).
 
-[Delivery status](docs/ROADMAP.md) · [Platform decision](docs/decisions/001-platform.md) · [HTTP API](docs/API.md) · [Web development](store-frontend/README.md)
+## Developer guides
+
+[Delivery status](docs/ROADMAP.md) · [Architecture](docs/ARCHITECTURE.md) · [Platform decision](docs/decisions/001-platform.md) · [HTTP API](docs/API.md) · [Web development](store-frontend/README.md) · [Operations and recovery](docs/OPERATIONS.md)

@@ -1,126 +1,23 @@
 # JWT signing keys
 
-The committed RSA pair has been removed from the working tree. Git history is
-unchanged, so treat that private key as compromised: provision a new pair in your
-secret manager and replace it in every deployment. Previously issued tokens will
-stop verifying after the replacement; clients must sign in again.
+**Treat the original signing key in Git history as compromised.** Never deploy it. If it was used anywhere, replace it with a fresh pair on every instance before accepting traffic. The historical objects are untouched. A key rotation invalidates previously issued tokens.
 
-## External configuration
+## Production
 
-Provide a matching RSA pair of at least 2048 bits as external PEM files: an
-unencrypted PKCS#8 private key (`BEGIN PRIVATE KEY`) and an X.509 public key
-(`BEGIN PUBLIC KEY`). Mount the files from a secret manager outside the checkout
-and restrict private-key access to the application account (for example, mode
-`0600`). Never put PEM contents in properties, environment variables, logs, or
-source control.
+Mount matching PEM files from your secret manager outside the checkout. The private key is unencrypted PKCS#8 (`BEGIN PRIVATE KEY`), readable only by the API account. The public key is X.509 SubjectPublicKeyInfo (`BEGIN PUBLIC KEY`). Use at least 2048-bit RSA and dedicate the pair to this service and environment. Example file locations follow.
 
-```sh
+```bash
 export RSA_PRIVATE_KEY=file:/run/secrets/store-jwt-private.pem
 export RSA_PUBLIC_KEY=file:/run/secrets/store-jwt-public.pem
 export RSA_GENERATE_EPHEMERAL_KEY=false
 ```
 
-Equivalent external Spring properties are `rsa.private-key`, `rsa.public-key`,
-and `rsa.generate-ephemeral-key`. Only `file:` URIs are accepted; classpath and
-network locations are rejected. Missing, partial, unreadable, malformed, weak,
-or mismatched pairs fail startup. Configured files are never silently replaced
-with generated keys. All instances must use the same pair to share tokens.
+These variables contain file URIs only. Do not put key material into environment variables, properties, images, logs or Git. The [loader](src/main/java/com/storebackend/config/RsaKeyConfiguration.java) checks file locations, key length and a sign-and-verify round trip at startup. Missing, incomplete, weak or mismatched pairs stop startup. Network and classpath key sources are rejected. See [production settings](../docs/OPERATIONS.md#production-configuration) for the rest of the deployment contract.
 
-Security and RSA key loading apply to every profile, including the default and
-`test`. No profile is enabled by the checked-in properties. Missing keys fail
-startup unless the explicitly enabled, sole-`dev` generation mode below is used.
-The permissive configuration exists only under `src/test/java`, as an explicitly
-imported `@TestConfiguration` for isolated controller tests. It is not packaged
-and selecting the `test` profile never disables production security.
+To rotate keys, drain requests, mount the new pair consistently across all API instances, restart and verify readiness. Sign in again. Confirm new sessions work and previous ones are rejected before resuming traffic. Restrict access to retired material under the shop’s secret-management policy.
 
-Anonymous access covers product reads, exact `POST /token` and public
-`POST /api/v1/users` registration. Authentication now uses database accounts in
-every profile; demo accounts have been removed. The token response, RSA algorithm,
-issuer and five-minute lifetime are unchanged; subjects now use immutable user
-IDs. See [AUTHENTICATION.md](AUTHENTICATION.md) for roles, ownership and migration.
+## Development and tests
 
-Both Basic and JWT use plain `USER`/`ADMIN` authorities. The user-list endpoint
-requires `ADMIN` under either scheme. Sessions remain stateless. Basic write
-requests require CSRF protection: obtain the `XSRF-TOKEN` cookie with a GET,
-then submit that cookie and its value in the `X-XSRF-TOKEN` header. Bearer-token
-requests and the credential-based token endpoint do not require a CSRF token.
+`./scripts/dev` enables in-memory key generation with `SPRING_PROFILES_ACTIVE=dev` and `RSA_GENERATE_EPHEMERAL_KEY=true`. Generation works only with dev as the sole profile and no file locations configured. Restarting the API invalidates development tokens. Default and test profiles enforce real security. Only specific MVC test slices explicitly import a permissive test configuration.
 
-## Local development
-
-To run the existing authentication endpoints without persistent key files:
-
-```sh
-SPRING_PROFILES_ACTIVE=dev RSA_GENERATE_EPHEMERAL_KEY=true mvn spring-boot:run
-```
-
-Leave `RSA_PRIVATE_KEY` and `RSA_PUBLIC_KEY` unset for this mode. Generation is
-explicitly opt-in and allowed only when `dev` is the sole active profile. A fresh
-2048-bit pair exists only in memory; nothing is written or logged. Restarting the
-application invalidates its tokens. Use external files instead for persistent
-development keys or multiple instances.
-
-## Locations found during the audit
-
-| Location | Previous role / change |
-| --- | --- |
-| `src/main/resources/certs/pri.pem` | Committed signing secret; removed. |
-| `src/main/resources/certs/pub.pem` | Matching verification key; removed with the compromised pair. |
-| `src/main/resources/application.properties` | Loaded both PEMs from the classpath; now takes external file URIs from environment placeholders, with generation disabled by default. |
-| `.application.properties.example` | Referenced RSA properties; now documents external configuration without secrets. |
-| `config/RsakeysConfig.java` | Bound classpath PEM locations directly to key objects; now only holds loaded key material. |
-| `StoreBackendApplication.java` | Registered that property binding; registration removed. |
-| `config/RsaKeyConfiguration.java` | New shared external loader and explicitly gated in-memory development generator. |
-| `security/SecurityConfig.java` | Uses the private key in the Nimbus encoder/JWK and the paired public key in the decoder/resource-server filter; now secures every profile, with method authorization and consistent Basic/JWT authorities. |
-| `controller/AuthController.java` | Uses that encoder for `POST /token`; available in every profile with database credentials. Response, scope format, issuer and five-minute lifetime are unchanged. |
-| `security/GenerateKeyPair.java` | Ungated utility wrote `pri.pem` and `pub.pem` to the working directory; removed. |
-| `pom.xml` | Bouncy Castle existed only for that utility; dependency removed. Resource packaging previously included the PEM pair. |
-| Repository `.gitignore` | Now ignores PEM/key/keystore files and local `.env` secrets. Ignore rules are defense in depth; do not force-add secrets. |
-| Controller tests | Explicitly import the test-only bypass into MVC slices; security regression tests instead load the real filter chain and temporary keys. |
-| `security/TestSecurityConfig.java` | Removed from production sources and moved to `src/test/java` as `@TestConfiguration`; no dummy decoder or profile-based bypass. |
-
-No other loaders, generators, key references, frontend JWT consumers, or deployment
-key configuration were found in tracked application source. All Java paths in the
-table are relative to `src/main/java/com/storebackend/`.
-
-## Verification
-
-Use JDK 17 (the project's configured Java version):
-
-```sh
-mvn -o -Dtest=RsaKeyConfigurationTest,JwtSecurityTest,DefaultSecurityTest,TestProfileSecurityTest test
-mvn -o clean verify
-```
-
-The focused tests generate temporary keys and cover external/environment loading,
-startup failures, generation gating, matching and strength validation, `/token`
-behavior, bearer authentication, tampering, wrong-key verification, expiry,
-default/test-profile authentication, Basic/JWT authority parity, admin method
-authorization, and the real CSRF cookie/header flow for Basic writes.
-No test fixture contains a private key.
-
-Historical results after the security-default changes, before database authentication:
-
-- Focused key/security tests: **49 passed** (25 key-loading cases, 14 JWT/Basic
-  endpoint cases, and 10 default/test-profile cases).
-- Full `clean verify`: **109 tests, 3 failures, 1 error**. The four failures also
-  reproduce on an isolated copy of the original revision: the two user-service
-  update error-message expectations, `UserServiceTest.updateUserDoesNotExist`
-  (unnecessary stubbing), and `UserControllerTest.updateUserBadRequest` (expected
-  400, received 204). These unrelated tests and authentication logic were left
-  unchanged.
-- `mvn -o -DskipTests package`: **passed** after the test runs. Inspection of the
-  resulting executable JAR found no PEM/key/keystore files, test security classes,
-  old key generator, or Bouncy Castle dependencies. Dependencies were unchanged
-  during the security-default refactor.
-- Working-tree scan: no private-key PEM material in remaining tracked files;
-  key/keystore and `.env` ignore rules verified; `git diff --check` passed.
-
-This environment blocks Mockito's dynamic agent attachment, including on the
-original revision. Test runs therefore used the already-installed Byte Buddy
-1.14.10 agent at JVM startup; no project configuration was changed for this:
-
-```sh
-mvn -o -DargLine="-javaagent:/path/to/byte-buddy-agent-1.14.10.jar" \
-  -Dtest=RsaKeyConfigurationTest,JwtSecurityTest,DefaultSecurityTest,TestProfileSecurityTest test
-mvn -o -DargLine="-javaagent:/path/to/byte-buddy-agent-1.14.10.jar" clean verify
-```
+`./scripts/check` packages the production application, rejects key files and test security in the jar, and runs the production profile with freshly generated temporary PEM files. The launcher cleans those files on normal exit or handled termination. It never uses deployment keys. The focused `RsaKeyConfigurationTest` verifies failure cases independently of the browser suite.

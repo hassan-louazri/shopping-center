@@ -1,0 +1,51 @@
+# Verifying the shop
+
+Run `./scripts/check` from the repository root with development stopped. Use the prerequisites in [setup](../README.md#start-locally). On a warm Linux x86-64 checkout the full check takes about two minutes. Initial downloads, CPU and disk speed affect this. The [CI workflow](../.github/workflows/check.yml) uses the same command. Local success does not assert a hosted workflow ran.
+
+## What the complete check verifies
+
+1. Verify pinned tool archives on installation, install locked npm dependencies, type-check Svelte and TypeScript, run Node tests and build the adapter output. Install the Playwright Chromium headless shell using its cache.
+2. Start a private single-node replica set on `127.0.0.1:27079`. Check the process ID and replica set membership before seeding a fresh `shop_test_` database. Maven runs unit, MVC, authorization, configuration and real transaction tests. Each integration suite uses its own database.
+3. Inspect the executable jar for key material and test security classes. Start Spring in the prod profile on port 18080 with temporary test keys, EUR and a 4.50 delivery fee. Check liveness and readiness. Run the built Node server on port 15173.
+4. Drive the shop in Chromium. Check discovery, saved items, registration and sign-in, profile updates, customer and staff permissions, delivery, pickup, printable receipts, cancellation, duplicate prevention, stale edits, last-unit inventory, narrow screens, keyboard navigation and automated accessibility. The customer and operator run in separate contexts for handoff. Stop Spring and check the storefront response and order guidance during an outage.
+5. With writers stopped, dump the test database to a compressed in-memory archive. Restore it to a fresh namespace and compare BSON documents and indexes for every collection. Clean up both test databases on success. Stop only services owned by the launcher.
+
+The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure.
+
+## Narrow checks
+
+For the frontend from the root, with the launcher stopped, run
+
+```bash
+cd store-frontend
+npm ci
+npm run check
+npm test
+npm run build
+```
+
+For the backend on Linux x86-64 from a new shell at the root, run
+
+```bash
+./scripts/bootstrap
+export JAVA_HOME="$PWD/.shop/tools/jdk"
+export PATH="$JAVA_HOME/bin:$PWD/.shop/tools/maven/bin:$PATH"
+mvn -f store-backend/pom.xml -Dmaven.repo.local="$PWD/.shop/maven-repository" \
+  -Dtest=ApiValidationTest,OrderServiceTest,JwtSecurityTest test
+```
+
+Maven alone skips the database suite without `ORDER_TEST_MONGODB_URI`. See [transaction testing](../store-backend/ORDERS.md#verify). Use the root verification script for browser tests. It sets up the required isolated data, ports and application configuration.
+
+## Manual acceptance
+
+1. Follow [Try a sale](../README.md#try-a-sale) in two browser profiles. Verify a non-staff user cannot see the desk. Check that a paid order leaves the open queue and remains in both histories.
+2. Add a test product with stock one. Reserve it for pickup. Verify staff see zero available units and cannot delete the product. Cancel before cash collection and confirm one unit returns.
+3. Try a changed price from another tab and a stale stock update. Verify that confirmation requires a fresh review. Check profile changes and invalid sign-in, including the five-minute session timeout.
+4. Test the small-screen menu, search and checkout by keyboard. Check zoom, reduced motion, visible focus, form errors and the print preview. Include assistive technology and other supported browsers in a live pilot review. The automated suite checks only Chromium.
+5. Review printed receipts as customer data. Check the payment time against your cash log. Simulate downtime and follow the [recovery procedure](OPERATIONS.md#backup-and-recovery) in staging.
+
+## Diagnostics
+
+Startup logs are `.shop/dev/{api,web,mongo}.log` and `.shop/test/{api,web,mongo}.log`. Maven reports go to `store-backend/target/surefire-reports/`. Browser failure reports go to `store-frontend/test-results/`. These locations are local and ignored. Keep logs private and redact customer information and credentials before sharing diagnostics.
+
+If a check fails, use the first failing assertion or startup exception. Review process and port ownership before retrying. A busy checkout indicates another launch is using the build outputs. Wait for it to finish or stop it with Ctrl+C. Never discard a database or remove its lock file to bypass a startup failure.
