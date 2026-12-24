@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Local Linux development tools only. Run from any directory in the checkout.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+if [[ $(uname -sm) != 'Linux x86_64' ]]; then
+  echo 'Install JDK 17, Maven 3.9 and MongoDB 8 for this platform and use the manual setup.' >&2
+  exit 1
+fi
+mkdir -p .shop/tools .shop/downloads
+install_archive() {
+  local name=$1 url=$2 expected=$3 command=$4
+  local target=".shop/tools/$name" archive=".shop/downloads/${url##*/}"
+  if [[ -x $target/bin/$command && -f $target/.archive-checksum && $(<"$target/.archive-checksum") == "$expected" ]]; then
+    return
+  fi
+  if [[ -e $target ]]; then
+    echo "Check $target manually before installing a different or incomplete tool." >&2
+    exit 1
+  fi
+  if [[ ! -f $archive ]]; then
+    curl --proto '=https' --proto-redir '=https' --retry 2 -fSL "$url" -o "$archive.part"
+    mv "$archive.part" "$archive"
+  fi
+  printf '%s  %s\n' "$expected" "$archive" | sha256sum --check -
+  mkdir "$target"
+  tar -xzf "$archive" --strip-components=1 -C "$target"
+  test -x "$target/bin/$command"
+  printf '%s\n' "$expected" > "$target/.archive-checksum"
+}
+
+install_archive jdk https://cdn.azul.com/zulu/bin/zulu17.70.201-ca-jdk17.0.21.1-linux_x64.tar.gz \
+    2837aee74267e02106ee6006809bb0de23ccfa43bf5005621517194b79975695 javac
+install_archive maven https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz \
+    4b7195b6a4f5c81af4c0212677a32ee8143643401bc6e1e8412e6b06ea82beac mvn
+install_archive mongodb https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel93-8.0.40.tgz \
+    acc29ddf4c77be4a322e8a2d81897559678f1d0694546567f9dc6e1820ebbb55 mongod
+echo 'Verified local Java, Maven and MongoDB tools in .shop/tools.'

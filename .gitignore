@@ -22,10 +22,9 @@ store-backend/mvnw.cmd
 
 store-frontend/dist
 store-frontend/tmp
-store-frontend/node-modules
-store-frontend/*.js
 store-frontend/*.js.map
-store-frontend/*.ts
-store-frontend/*.spec.ts
 store-frontend/.vscode
 store-frontend/.angular
+
+# Local runtime, browser reports and database files
+/.shop/
