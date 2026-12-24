@@ -2,6 +2,7 @@
 # Keep real secrets outside the repository. See docs/OPERATIONS.md.
 server.address=${API_BIND:127.0.0.1}
 spring.mongodb.uri=${SPRING_MONGODB_URI}
+shop.delivery-countries=${SHOP_DELIVERY_COUNTRIES:*}
 shop.currency=${SHOP_CURRENCY}
 shop.pickup=${SHOP_PICKUP}
 orders.shipping-cost=${ORDER_SHIPPING_COST}

@@ -1,5 +1,6 @@
 package com.storebackend.orderTests;
 
+import com.storebackend.config.DeliveryCountries;
 import com.mongodb.MongoException;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
@@ -49,14 +50,14 @@ import com.storebackend.exceptions.BadRequestException;
 import static org.assertj.core.api.Assertions.*;
 
 @SpringJUnitConfig(OrderInventoryIntegrationTest.Config.class)
-@TestPropertySource(properties = "orders.shipping-cost=1.25")
+@TestPropertySource(properties = {"orders.shipping-cost=1.25", "shop.delivery-countries=MA"})
 @EnabledIfEnvironmentVariable(named = "ORDER_TEST_MONGODB_URI", matches = "mongodb.*")
 class OrderInventoryIntegrationTest {
     private static final String DATABASE = "order-inventory-test-" + UUID.randomUUID();
     @Configuration
     @EnableTransactionManagement
     @EnableMongoRepositories(basePackageClasses = OrderRepository.class)
-    @Import({InventoryTransactionConfig.class, OrderService.class, ProductService.class, UserService.class})
+    @Import({DeliveryCountries.class, InventoryTransactionConfig.class, OrderService.class, ProductService.class, UserService.class})
     static class Config {
         @Bean PasswordEncoder passwords() { return new BCryptPasswordEncoder(12); }
         @Bean(destroyMethod = "close") MongoClient client() {
@@ -166,6 +167,19 @@ class OrderInventoryIntegrationTest {
         assertThat(mongo.findById("a", Product.class).getVersion()).isZero();
         assertThat(mongo.count(new Query(), Order.class)).isZero();
         assertThat(mongo.getCollection("users").find().first().get("ordersPlaced", Number.class).longValue()).isZero();
+    }
+
+    @Test void unsupportedDeliveryLeavesStockAndRequestIdAvailableForPickup() {
+        product("a", "4.50", 2);
+        var request = pickup();
+        var delivery = new Checkout(request.requestId(), Order.Method.DELIVERY,
+                new Contact("Customer", "0123456789", "France", "Example address"),
+                "EUR", new BigDecimal("1.25"), null, request.items());
+        assertThatThrownBy(() -> orders.checkout("user", delivery))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Delivery unavailable");
+        assertThat(stock("a")).isEqualTo(2);
+        assertThat(orders.checkout("user", request).getMethod()).isEqualTo(Order.Method.PICKUP);
+        assertThat(stock("a")).isZero();
     }
 
     @Test void deliveryRequiresAnAddressAndSnapshotsMultipleLineItems() {

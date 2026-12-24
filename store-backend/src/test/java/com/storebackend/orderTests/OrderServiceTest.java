@@ -1,5 +1,6 @@
 package com.storebackend.orderTests;
 
+import com.storebackend.config.DeliveryCountries;
 import com.mongodb.client.result.UpdateResult;
 import com.storebackend.entities.Order;
 import com.storebackend.entities.Product;
@@ -37,9 +38,10 @@ class OrderServiceTest {
     @Mock UserRepository users;
     @Mock MongoTemplate mongo;
     OrderService service;
+    final DeliveryCountries destinations = new DeliveryCountries("*");
 
     @BeforeEach void setUp() {
-        service = new OrderService(orders, products, users, mongo, new BigDecimal("1.25"), "EUR", "Studio pickup");
+        service = new OrderService(orders, products, users, mongo, new BigDecimal("1.25"), "EUR", "Studio pickup", destinations);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "user", "unused", List.of(new SimpleGrantedAuthority("USER"))));
     }
@@ -49,12 +51,12 @@ class OrderServiceTest {
     @ValueSource(strings = {"-1", "0.001", "10000000.00", "90071992547409.93"})
     void invalidDeliveryChargesPreventStartup(String amount) {
         assertThatIllegalArgumentException().isThrownBy(() ->
-                new OrderService(orders, products, users, mongo, new BigDecimal(amount), "EUR", "Desk"))
+                new OrderService(orders, products, users, mongo, new BigDecimal(amount), "EUR", "Desk", destinations))
                 .withMessageContaining("Shipping cost");
     }
 
     @Test void maximumDeliveryChargeKeepsExactCents() {
-        service = new OrderService(orders, products, users, mongo, new BigDecimal("9999999.990"), "EUR", "Desk");
+        service = new OrderService(orders, products, users, mongo, new BigDecimal("9999999.990"), "EUR", "Desk", destinations);
         when(users.recordOrder("user")).thenReturn(1L);
         product("a", "0.02", 1);
         successfulWrites();
