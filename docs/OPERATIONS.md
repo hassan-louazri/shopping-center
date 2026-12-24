@@ -14,7 +14,7 @@ Start with the [local sale walkthrough](../README.md#try-a-sale) and [verificati
 
 Build a clean revision on an isolated runner with `./scripts/check`. Place licensed product images under `store-frontend/static/images` **before** the build, or use trusted HTTPS URLs in the catalog. Inspect the production output. Release the executable `store-backend/target/store-backend-0.1.0-SNAPSHOT.jar`, `store-frontend/dist/` and the web `package.json` together. Keep a manifest with the revision, configuration version and checksums. Never publish the checkout, build caches, source maps for the server, test logs, keys or `.shop` as a static site.
 
-The tested layout runs the Java service and Node on the same host with different unprivileged service accounts. Give each process only its own settings. Start the API first, wait for readiness, then run the Node service behind the proxy. The commands below use the build paths from this repository. Use equivalent paths in a release directory.
+The local release smoke test used loopback services and a copy of the jar, web build and package manifest without source or `node_modules`. For a pilot, use separate unprivileged service accounts. Give each process only its own settings. Start the API first, wait for readiness, then run the Node service behind the proxy. The commands below use the build paths from this repository. Use equivalent paths in a release directory.
 
 ```bash
 java -jar store-backend/target/store-backend-0.1.0-SNAPSHOT.jar
@@ -33,7 +33,7 @@ Supply secrets through the service manager or secret store. The example [Spring 
 | Spring setting | Meaning |
 | --- | --- |
 | `SPRING_PROFILES_ACTIVE=prod` | Requires the production settings below. The local launcher uses dev for interactive development. |
-| `SPRING_MONGODB_URI` | Authenticated URI with explicit database name, replica set and TLS settings. Use a separate test cluster for tests. |
+| `SPRING_MONGODB_URI` | Authenticated URI with explicit database name, replica set and TLS settings. Include `serverSelectionTimeoutMS=2000` to match the local launcher. Adjust to the cluster and failover policy. Use a separate test cluster for tests. |
 | `RSA_PRIVATE_KEY` and `RSA_PUBLIC_KEY` | Matching external PEM files identified by `file:` URIs. Leave ephemeral generation disabled. |
 | `SHOP_CURRENCY` | One two-decimal currency code, for example `EUR`. Prices are stored without a per-product currency. Changing this setting does not convert the catalog. |
 | `SHOP_PICKUP` | Public, nonblank location or collection instructions. Never put a private access code here. |
@@ -74,6 +74,8 @@ if (result.modifiedCount !== 1) throw new Error("Stop and review the account")
 | `GET /actuator/health/liveness` on Spring | 200 and status UP | Check JVM health, memory and startup logs. Restart only an unhealthy process. |
 | `GET /actuator/health/readiness` on Spring | 200 and status UP | Check the writable replica-set primary, connection settings, network and database health. Avoid restart loops during elections. |
 | Fresh order and cancellation in staging | One receipt, one stock change, stock restored on cancellation | Check index creation, transaction permissions, API logs and concurrency conflicts. |
+
+The public health probe allows three seconds for Spring. Web requests normally allow ten seconds per API call. The [MongoDB driver’s server selection timeout](https://www.mongodb.com/docs/drivers/java/sync/current/connection/specify-connection-options/cluster-settings/) defaults to 30 seconds. A shorter selection window returns errors sooner when a primary disappears. Expect temporary unavailability during longer elections. It does not bound the duration of an operation already in progress.
 
 Monitor response time, 5xx rates, login failures, database disk and replication health, backup age and the oldest open order. Set alert thresholds against agreed shop hours and recovery targets. For an uncertain order or payment result, check the receipt and queue before retrying. Never collect money a second time based on a timeout. A 409 means another action won or the reviewed data changed. Reload and compare. Escalate any disagreement between cash, order history and inventory to the shop operator.
 

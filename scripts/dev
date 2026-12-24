@@ -81,9 +81,12 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-mongod --bind_ip "$HOST" --port "$db_port" --dbpath "$state/db" --replSet shop-local \
-  --logpath "$state/mongo.log" --logappend --wiredTigerCacheSizeGB 0.4 --nounixsocket &
-mongo_pid=$!
+start_mongo() {
+  mongod --bind_ip "$HOST" --port "$db_port" --dbpath "$state/db" --replSet shop-local \
+    --logpath "$state/mongo.log" --logappend --wiredTigerCacheSizeGB 0.4 --nounixsocket &
+  mongo_pid=$!
+}
+start_mongo
 node scripts/local.mjs "$mode" "$db" "$mongo_pid"
 
 cd "$root/store-backend"
@@ -118,7 +121,8 @@ NODE
 else
   export SPRING_PROFILES_ACTIVE=dev RSA_GENERATE_EPHEMERAL_KEY=true
 fi
-java -jar target/store-backend-*.jar --spring.config.location=classpath:/ \
+SPRING_MONGODB_URI="$SPRING_MONGODB_URI&serverSelectionTimeoutMS=2000" \
+  java -jar target/store-backend-*.jar --spring.config.location=classpath:/ \
   --server.address="$HOST" --server.port="$api_port" >"$state/api.log" 2>&1 &
 api_pid=$!
 unset RSA_PRIVATE_KEY RSA_PUBLIC_KEY
@@ -141,10 +145,23 @@ if [[ $mode == test ]]; then
     [[ $(curl --noproxy '*' -fsS --max-time 5 "$SHOP_API_URL/actuator/health/$probe") == '{"status":"UP"}' ]]
   done
   [[ $(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' "$SHOP_API_URL/actuator/health") == 401 ]]
-  node dist >"$state/web.log" 2>&1 &
+  env -u SPRING_MONGODB_URI -u SPRING_MONGODB_DATABASE -u ORDER_TEST_MONGODB_URI \
+    node dist >"$state/web.log" 2>&1 &
   web_pid=$!
   wait_for "$web_pid" "$ORIGIN/" "$state/web.log"
   npm run test:e2e
+  stop "$mongo_pid"
+  mongo_pid=''
+  [[ $(curl --noproxy '*' -fsS --max-time 5 "$SHOP_API_URL/actuator/health/liveness") == '{"status":"UP"}' ]]
+  for url in "$SHOP_API_URL/actuator/health/readiness" "$ORIGIN/health"; do
+    status=$(curl --noproxy '*' -sS --max-time 6 -o "$state/probe" -w '%{http_code}' "$url")
+    [[ $status == 503 ]] || { echo "Expected $url to return 503 without MongoDB, got $status." >&2; exit 1; }
+  done
+  [[ $(<"$state/probe") == Unavailable ]]
+  start_mongo
+  wait_for "$mongo_pid" "$ORIGIN/health" "$state/mongo.log"
+  curl --noproxy '*' -fsS --max-time 6 -o /dev/null "$ORIGIN/shop"
+  echo 'Verified liveness, failed readiness and recovery across a database restart.'
   stop "$api_pid"
   api_pid=''
   for route in health ''; do
