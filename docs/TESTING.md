@@ -10,7 +10,7 @@ Run `./scripts/check` from the repository root with development stopped. Use the
 4. Drive the shop in Chromium. Check discovery, saved items, registration and sign-in, profile updates, customer and staff permissions, delivery, pickup, printable receipts, cancellation, duplicate prevention, stale edits, last-unit inventory, narrow screens, keyboard navigation and automated accessibility. The customer and operator run in separate contexts for handoff. Stop Spring and check the storefront response and order guidance during an outage.
 5. With writers stopped, dump the test database to a compressed in-memory archive. Restore it to a fresh namespace and compare BSON documents and indexes for every collection. Clean up both test databases on success. Stop only services owned by the launcher.
 
-The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure.
+The launcher clears inherited `SPRING_*` settings in its own process and starts its local API with classpath configuration. The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure.
 
 ## Narrow checks
 
@@ -34,7 +34,7 @@ mvn -f store-backend/pom.xml -Dmaven.repo.local="$PWD/.shop/maven-repository" \
   -Dtest=ApiValidationTest,OrderServiceTest,JwtSecurityTest test
 ```
 
-Maven alone skips the database suite without `ORDER_TEST_MONGODB_URI`. See [transaction testing](../store-backend/ORDERS.md#verify). Use the root verification script for browser tests. It sets up the required isolated data, ports and application configuration.
+Maven alone skips the database suite without `ORDER_TEST_MONGODB_URI`. See [transaction testing](../store-backend/ORDERS.md#verify). Use the root verification script for browser tests. It sets up the required isolated data, ports and application configuration. Playwright refuses the development ports and non-test databases before collecting tests.
 
 ## Manual acceptance
 

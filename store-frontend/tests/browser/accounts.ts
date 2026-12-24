@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { MongoClient } from 'mongodb';
+import { testShop } from './environment.ts';
 
 export async function createCustomer(page: Page, next = '/account') {
   const email = randomUUID() + '@example.test';
@@ -22,10 +23,7 @@ export async function login(page: Page, email: string, password: string) {
 }
 
 export async function createStaff(page: Page) {
-  const uri = process.env.SPRING_MONGODB_URI;
-  if (!uri || !/^mongodb:\/\/127\.0\.0\.1:\d+\/shop_test_[a-z0-9_]+\?replicaSet=shop-local$/.test(uri)) {
-    throw new Error('Staff tests require an isolated local shop_test database.');
-  }
+  const { uri } = testShop(process.env);
   const { email, password } = await createCustomer(page);
   const client = await MongoClient.connect(uri);
   try {

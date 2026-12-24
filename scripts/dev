@@ -33,11 +33,14 @@ for tool in "${tools[@]}"; do command -v "$tool" >/dev/null || { echo "Missing $
 
 state="$root/.shop/$mode"
 mkdir -p "$state/db"
+# Keep inherited Spring deployment settings away from the local services and tests.
+for key in "${!SPRING_@}"; do unset "$key"; done
+unset RSA_PUBLIC_KEY RSA_PRIVATE_KEY RSA_GENERATE_EPHEMERAL_KEY
 export HOST=127.0.0.1 PORT=$web_port ORIGIN="http://127.0.0.1:$web_port"
 export SHOP_API_URL="http://127.0.0.1:$api_port"
 export SPRING_MONGODB_URI="mongodb://127.0.0.1:$db_port/$db?replicaSet=shop-local"
+export SPRING_MONGODB_DATABASE=$db
 export ORDER_TEST_MONGODB_URI="mongodb://127.0.0.1:$db_port/?replicaSet=shop-local"
-unset RSA_PUBLIC_KEY RSA_PRIVATE_KEY RSA_GENERATE_EPHEMERAL_KEY SPRING_PROFILES_ACTIVE
 
 # Fail before a second instance can contact an unrelated service or mutate its database.
 for port in "$db_port" "$api_port" "$web_port"; do
@@ -115,7 +118,8 @@ NODE
 else
   export SPRING_PROFILES_ACTIVE=dev RSA_GENERATE_EPHEMERAL_KEY=true
 fi
-java -jar target/store-backend-*.jar --server.address="$HOST" --server.port="$api_port" >"$state/api.log" 2>&1 &
+java -jar target/store-backend-*.jar --spring.config.location=classpath:/ \
+  --server.address="$HOST" --server.port="$api_port" >"$state/api.log" 2>&1 &
 api_pid=$!
 unset RSA_PRIVATE_KEY RSA_PUBLIC_KEY
 
