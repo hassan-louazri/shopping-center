@@ -78,3 +78,29 @@ test('foreign origins cannot change the bag', async ({ request }) => {
   expect(result.status()).toBe(403);
   expect(result.headers()['set-cookie']).toBeUndefined();
 });
+
+test('quantity buttons in an older tab adjust the current bag without removing the last unit', async ({ page, context }) => {
+  await page.goto('/product/10-tray');
+  await page.getByRole('button', { name: 'Add to bag' }).click();
+  const quantity = page.getByLabel('Quantity of Miro Walnut Tray');
+  await expect(quantity).toHaveText('1');
+  const other = await context.newPage();
+  await other.goto('/product/10-tray');
+  await other.getByLabel('Quantity').fill('3');
+  await other.getByRole('button', { name: 'Add to bag' }).click();
+  const otherQuantity = other.getByLabel('Quantity of Miro Walnut Tray');
+  await expect(otherQuantity).toHaveText('4');
+
+  await page.getByRole('button', { name: 'Increase Miro Walnut Tray' }).click();
+  await expect(quantity).toHaveText('5');
+  await other.reload();
+  await expect(otherQuantity).toHaveText('5');
+  const decrease = other.getByRole('button', { name: 'Decrease Miro Walnut Tray' });
+  for (const count of [4, 3, 2, 1]) {
+    await decrease.click();
+    await expect(otherQuantity).toHaveText(String(count));
+  }
+  await page.getByRole('button', { name: 'Decrease Miro Walnut Tray' }).click();
+  await expect(quantity).toHaveText('1');
+  await expect(page.getByRole('button', { name: 'Decrease Miro Walnut Tray' })).toBeDisabled();
+});
