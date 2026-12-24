@@ -17,28 +17,30 @@
     <h1>{title}</h1>
     <p class="muted" aria-live="polite">{data.total} {data.total === 1 ? 'piece' : 'pieces'}</p>
   </div>
-  <form action="/shop">
-    <label class="search">
-      <span class="sr-only">Search products</span>
-      <Search />
-      <input aria-label="Search products" type="search" name="q" value={c.q} maxlength="100" placeholder="Search products" />
-    </label>
-    <label>
-      <span class="sr-only">Category</span>
-      <select name="category" value={c.category}>
-        <option value="">All categories</option>
-        {#each data.shop.categories as category}<option value={category}>{category}</option>{/each}
-      </select>
-    </label>
-    <label>
-      <span class="sr-only">Sort by</span>
-      <select name="sort" value={c.sort}>
-        {#each Object.entries(sortOptions) as [key, label]}<option value={key}>{label}</option>{/each}
-      </select>
-    </label>
-    <label class="inline"><input type="checkbox" name="available" value="true" checked={c.available} /> In stock</label>
-    <button class="button small">Apply</button>
-  </form>
+  {#key shopUrl(c)}
+    <form action="/shop">
+      <label class="search">
+        <span class="sr-only">Search products</span>
+        <Search />
+        <input aria-label="Search products" type="search" name="q" defaultValue={c.q} maxlength="100" placeholder="Search products" />
+      </label>
+      <label>
+        <span class="sr-only">Category</span>
+        <select name="category" defaultValue={c.category}>
+          <option value="">All categories</option>
+          {#each data.shop.categories as category}<option value={category}>{category}</option>{/each}
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">Sort by</span>
+        <select name="sort" defaultValue={c.sort}>
+          {#each Object.entries(sortOptions) as [key, label]}<option value={key}>{label}</option>{/each}
+        </select>
+      </label>
+      <label class="inline"><input type="checkbox" name="available" value="true" defaultChecked={c.available} /> In stock</label>
+      <button class="button small">Apply</button>
+    </form>
+  {/key}
   {#if c.q || c.category || c.available || c.page || c.sort !== 'featured'}
     <div class="row filters">
       <p>{c.q ? 'Results for “' + c.q + '”' : ''}</p>

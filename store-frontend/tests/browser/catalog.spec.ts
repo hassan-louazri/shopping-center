@@ -45,6 +45,10 @@ test('mobile menu, filters, sold-out and missing products', async ({ page }) => 
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByText('No matching pieces')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.getByText('Clear filters').click();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(page.getByLabel('Category')).toHaveValue('');
+  await expect(page.getByLabel('In stock')).not.toBeChecked();
   const missing = await page.goto('/product/not-in-catalog');
   expect(missing?.status()).toBe(404);
 });

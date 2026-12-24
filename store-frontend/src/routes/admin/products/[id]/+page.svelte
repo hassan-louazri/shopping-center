@@ -6,6 +6,7 @@
   let { data, form }: PageProps = $props();
   let item = $derived(data.product);
   let values = $derived(form?.values ?? item);
+  let description = $derived(values?.description ?? '');
   let version = $derived(form?.version ?? item?.version ?? 'legacy');
   let title = $derived(item ? 'Edit product' : 'New product');
   let conflict = $derived(!!(item && form && 'conflict' in form && form.conflict));
@@ -25,28 +26,30 @@
   <p class="alert success" role="status">Product saved.</p>
 {/if}
 <div class="split">
-  <form method="POST" action="?/save" class="stack">
-    <input type="hidden" name="version" value={version} />
-    <label>Product name<input name="name" value={values?.name || ''} required maxlength="120" /></label>
-    <label>Category
-      <input name="category" value={values?.category || ''} required maxlength="50" list="categories" />
-      <datalist id="categories">
-        {#each data.shop.categories as category}<option value={category}></option>{/each}
-      </datalist>
-      <span class="muted">Choose a category or type a new one.</span>
-    </label>
-    <div class="pair">
-      <label>Price ({data.shop.currency})<input type="number" step="0.01" min="0.01" max="9999999.99" name="price" required value={values?.price ?? ''} /></label>
-      <label>Available stock<input type="number" step="1" min="0" max="2147483647" name="quantity" required value={values?.quantity ?? 0} /></label>
-    </div>
-    <label>Description<textarea rows="5" maxlength="2000" name="description" value={values?.description ?? ''}></textarea></label>
-    <label>Image URL
-      <input name="image" maxlength="1500" value={values?.image ?? ''} placeholder="/images/product.webp" />
-      <span class="muted">Use a trusted HTTPS address or a local shop image. Leave blank for an illustration.</span>
-    </label>
-    <label class="inline"><input type="checkbox" name="featured" checked={values?.featured ?? false} /> Feature in the collection</label>
-    <button class="button" disabled={conflict}>{item ? 'Save changes' : 'Create product'}</button>
-  </form>
+  {#key item?.id}
+    <form method="POST" action="?/save" class="stack">
+      <input type="hidden" name="version" value={version} />
+      <label>Product name<input name="name" defaultValue={values?.name || ''} required maxlength="120" /></label>
+      <label>Category
+        <input name="category" defaultValue={values?.category || ''} required maxlength="50" list="categories" />
+        <datalist id="categories">
+          {#each data.shop.categories as category}<option value={category}></option>{/each}
+        </datalist>
+        <span class="muted">Choose a category or type a new one.</span>
+      </label>
+      <div class="pair">
+        <label>Price ({data.shop.currency})<input type="number" step="0.01" min="0.01" max="9999999.99" name="price" required defaultValue={values?.price ?? ''} /></label>
+        <label>Available stock<input type="number" step="1" min="0" max="2147483647" name="quantity" required defaultValue={values?.quantity ?? 0} /></label>
+      </div>
+      <label>Description<textarea rows="5" maxlength="2000" name="description" bind:value={description}></textarea></label>
+      <label>Image URL
+        <input name="image" maxlength="1500" defaultValue={values?.image ?? ''} placeholder="/images/product.webp" />
+        <span class="muted">Use a trusted HTTPS address or a local shop image. Leave blank for an illustration.</span>
+      </label>
+      <label class="inline"><input type="checkbox" name="featured" defaultChecked={values?.featured ?? false} /> Feature in the collection</label>
+      <button class="button" disabled={conflict}>{item ? 'Save changes' : 'Create product'}</button>
+    </form>
+  {/key}
   <aside class="stack">
     {#if item}
       <div class="preview"><ProductImage image={item.image} alt={item.name} /></div>

@@ -14,14 +14,16 @@
   <a class="button small" href="/admin/products/new"><Plus /> Add product</a>
 </div>
 {#if data.deleted}<p class="alert success" role="status">Product removed.</p>{/if}
-<form action="/admin/products">
-  <input type="search" aria-label="Search inventory" name="q" placeholder="Search inventory" value={data.q} maxlength="100" />
-  <select aria-label="Category" name="category" value={data.category}>
-    <option value="">All categories</option>
-    {#each data.shop.categories as category}<option value={category}>{category}</option>{/each}
-  </select>
-  <button class="button small">Search</button>
-</form>
+{#key query}
+  <form action="/admin/products">
+    <input type="search" aria-label="Search inventory" name="q" placeholder="Search inventory" defaultValue={data.q} maxlength="100" />
+    <select aria-label="Category" name="category" defaultValue={data.category}>
+      <option value="">All categories</option>
+      {#each data.shop.categories as category}<option value={category}>{category}</option>{/each}
+    </select>
+    <button class="button small">Search</button>
+  </form>
+{/key}
 <div class="row">
   <p class="muted">{data.total} {data.total === 1 ? 'result' : 'results'}</p>
   {#if data.q || data.category || data.page}<a class="underline" href="/admin/products">Clear filters</a>{/if}

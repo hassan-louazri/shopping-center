@@ -1,6 +1,30 @@
 import { test, expect } from '@playwright/test';
 import { createCustomer, login } from './accounts.ts';
 
+test('the shop preserves text entered before JavaScript loads', async ({ page }) => {
+  let resume!: () => void;
+  const ready = new Promise<void>(resolve => { resume = resolve; });
+  await page.route('**/*', async route => {
+    if (route.request().resourceType() === 'script') await ready;
+    await route.continue();
+  });
+  const email = 'early@example.test';
+  try {
+    await page.goto('/sign-in?create=1', { waitUntil: 'commit' });
+    await page.getByLabel('Full name').fill('Alex Reed');
+    await page.getByLabel('Phone number').fill('0123456789');
+    await page.getByLabel('Email address').fill(email);
+  } finally {
+    resume();
+  }
+  await page.waitForLoadState('load');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.getByLabel('Full name')).toHaveValue('Alex Reed');
+  await expect(page.getByLabel('Phone number')).toHaveValue('0123456789');
+  await expect(page.getByLabel('Email address')).toHaveValue(email);
+});
+
 test('sign up, edit profile, sign out and sign back in', async ({ page, context }) => {
   const { email, password } = await createCustomer(page);
   const cookie = (await context.cookies()).find(c => c.name === 'session');
@@ -12,6 +36,8 @@ test('sign up, edit profile, sign out and sign back in', async ({ page, context 
   await page.getByLabel('Delivery address').fill('12 Test Street, Tokyo');
   await page.getByRole('button', { name: 'Save details' }).click();
   await expect(page.getByText('Contact details saved.')).toBeVisible();
+  await expect(page.getByLabel('Country')).toHaveValue('Japan');
+  await expect(page.getByLabel('Delivery address')).toHaveValue('12 Test Street, Tokyo');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/');
   await page.goto('/account');

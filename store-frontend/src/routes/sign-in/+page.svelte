@@ -19,12 +19,12 @@
     <input type="hidden" name="next" value={next} />
     {#if create}
       <input type="hidden" name="create" value="1" />
-      <label>Full name<input name="name" required autocomplete="name" maxlength="120" value={form?.values.name ?? ''} /></label>
-      <label>Phone number<input type="tel" name="phone" required autocomplete="tel" maxlength="30" value={form?.values.phone ?? ''} />
+      <label>Full name<input name="name" required autocomplete="name" maxlength="120" defaultValue={form?.values.name ?? ''} /></label>
+      <label>Phone number<input type="tel" name="phone" required autocomplete="tel" maxlength="30" defaultValue={form?.values.phone ?? ''} />
         <span class="muted">Use 10 local digits or include your country code with +.</span>
       </label>
     {/if}
-    <label>Email address<input type="email" name="mail" value={form?.values.mail ?? ''} required autocomplete="username" maxlength="254" /></label>
+    <label>Email address<input type="email" name="mail" defaultValue={form?.values.mail ?? ''} required autocomplete="username" maxlength="254" /></label>
     <label>Password
       <input type="password" name="password" required minlength={create ? 8 : 1} maxlength="72"
         autocomplete={create ? 'new-password' : 'current-password'} />

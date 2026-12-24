@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
   import LogOut from '@lucide/svelte/icons/log-out';
   import ContactFields from '#lib/ContactFields.svelte';
   import OrderList from '#lib/OrderList.svelte';
@@ -32,7 +31,7 @@
       <p class="muted">You can leave both address fields blank for pickup.</p>
       {#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
       {#if form?.saved}<p role="status" class="alert success">Contact details saved.</p>{/if}
-      <form class="stack" method="POST" action="?/contact" {@attach enhance()}>
+      <form class="stack" method="POST" action="?/contact">
         <ContactFields countries={data.countries} contact={form?.contact ?? data.user} />
         <button class="button">Save details</button>
       </form>
