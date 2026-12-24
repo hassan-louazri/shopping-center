@@ -15,7 +15,7 @@ For registration, first GET `/api/v1/shop`. Send the resulting `XSRF-TOKEN` cook
 | GET | `/api/v1/users/me` | Authenticated profile, with the immutable ID and role. |
 | PUT | `/api/v1/users/me/contact` | Owner. Name (120 characters), phone, optional address (500) and country. Can never assign a role, email or password. |
 | GET | `/api/v1/users` | Staff only. List profiles. |
-| GET, PUT, DELETE | `/api/v1/users/{id}` | Owner or staff. Full update needs a password and address. Update and deletion return 204. Order history blocks deletion. |
+| GET, PUT, DELETE | `/api/v1/users/{id}` | Owner or staff. Full update needs a password and address. Update and deletion return 204 and invalidate the affected account's bearer tokens. Order history blocks deletion. |
 | GET | `/api/v1/users/{id}/orders` | Owner or staff. History in pages of 20, newest first. |
 
 Use a 10-digit local number or an international number with a leading plus and 8 to 15 digits. Spaces and hyphens can separate international number groups. Passwords must have at least eight characters and fit within 72 UTF-8 bytes. See [authentication](../store-backend/AUTHENTICATION.md) for credential storage, CSRF and migration details.

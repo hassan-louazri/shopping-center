@@ -13,6 +13,8 @@ public class User {
     private String name;
     @JsonIgnore
     private String passwordHash;
+    @JsonIgnore
+    private long credentialVersion;
     private String role = "USER";
     @Indexed(unique = true)
     private String mail;
@@ -57,7 +59,12 @@ public class User {
     }
 
     public void setPasswordHash(String passwordHash) {
+        if (this.passwordHash != null) credentialVersion++;
         this.passwordHash = passwordHash;
+    }
+
+    public long getCredentialVersion() {
+        return credentialVersion;
     }
 
     public String getRole() {

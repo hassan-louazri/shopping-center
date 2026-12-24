@@ -22,20 +22,25 @@ export async function login(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-export async function createStaff(page: Page) {
+export async function changeRole(email: string, role: 'USER' | 'ADMIN') {
   const { uri } = testShop(process.env);
-  const { email, password } = await createCustomer(page);
   const client = await MongoClient.connect(uri);
   try {
     const update = await client.db().collection('users').updateOne(
-      { mail: email, role: 'USER' }, { $set: { role: 'ADMIN' } });
+      { mail: email, role: role === 'ADMIN' ? 'USER' : 'ADMIN' }, { $set: { role } });
     expect(update.modifiedCount).toBe(1);
   } finally {
     await client.close();
   }
+}
+
+export async function createStaff(page: Page) {
+  const { email, password } = await createCustomer(page);
+  await changeRole(email, 'ADMIN');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.goto('/sign-in');
   await login(page, email, password);
   await page.getByRole('link', { name: 'Manage shop' }).click();
   await expect(page).toHaveURL('/admin');
+  return email;
 }

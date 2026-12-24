@@ -73,6 +73,7 @@ class JwtSecurityTest {
             user.setRole("anas".equals(id) ? "ADMIN" : "USER");
             user.setPasswordHash(PASSWORD_HASH);
             when(userRepository.findByMail(id + "@example.com")).thenReturn(Optional.of(user));
+            when(userRepository.findById(id)).thenReturn(Optional.of(user));
         }
     }
 
@@ -175,8 +176,19 @@ class JwtSecurityTest {
     }
 
     @Test
+    void signedTokensRequireTheShopIssuerAndExpiry() {
+        Instant now = Instant.now();
+        var claims = JwtClaimsSet.builder().subject("anas").issuedAt(now).claim("scope", "USER ADMIN");
+        String noExpiry = encoder.encode(JwtEncoderParameters.from(claims.issuer("Store_Hsina").build())).getTokenValue();
+        String otherShop = encoder.encode(JwtEncoderParameters.from(claims.issuer("other")
+                .expiresAt(now.plusSeconds(300)).build())).getTokenValue();
+        assertThatThrownBy(() -> decoder.decode(noExpiry)).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> decoder.decode(otherShop)).isInstanceOf(JwtException.class);
+    }
+
+    @Test
     void expiredTokenIsRejected() throws Exception {
-        Instant issued = Instant.now().minusSeconds(600);
+        Instant issued = Instant.now().minusSeconds(301);
         String expired = encoder.encode(JwtEncoderParameters.from(JwtClaimsSet.builder()
                 .subject("anas").issuer("Store_Hsina").issuedAt(issued).expiresAt(issued.plusSeconds(300))
                 .claim("scope", "USER ADMIN").build())).getTokenValue();

@@ -58,12 +58,13 @@ Supply secrets through the service manager or secret store. The example [Spring 
 ```javascript
 const result = db.users.updateOne(
   { _id: verifiedId, mail: verifiedMail, role: "USER" },
-  { $set: { role: "ADMIN" } }
+  { $set: { role: "ADMIN" }, $inc: { credentialVersion: 1 } }
 )
 if (result.modifiedCount !== 1) throw new Error("Stop and review the account")
 ```
 
 4. Sign out and sign back in. Verify access to `/admin` and confirm a separate buyer is denied. Use individual staff accounts and review access when roles change.
+5. For offboarding, repeat the identity and database checks, match `ADMIN` and set `USER`, keeping the version increment. Confirm exactly one record changed. Check the next request with the old session is denied. A role change alone could allow the old token again if the role were restored within five minutes.
 
 ## Checks and incident handling
 

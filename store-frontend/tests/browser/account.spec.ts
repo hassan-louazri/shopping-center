@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { createCustomer, login } from './accounts.ts';
+import { changeRole, createCustomer, createStaff, login } from './accounts.ts';
+
+test('a demoted operator loses access on the next shop request', async ({ page, context }) => {
+  const email = await createStaff(page);
+  await changeRole(email, 'USER');
+  await page.reload();
+  await expect(page).toHaveURL(/\/sign-in\?/);
+  expect((await context.cookies()).some(c => c.name === 'session')).toBe(false);
+});
 
 test('the shop preserves text entered before JavaScript loads', async ({ page }) => {
   let resume!: () => void;

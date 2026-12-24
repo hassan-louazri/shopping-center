@@ -19,16 +19,22 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -38,6 +44,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+import java.time.Duration;
 
 @Configuration
 @EnableWebSecurity
@@ -70,13 +77,11 @@ public class SecurityConfig {
                     || !("USER".equals(user.getRole()) || "ADMIN".equals(user.getRole()))) {
                 throw new UsernameNotFoundException("Invalid credentials");
             }
-            String[] authorities = "ADMIN".equals(user.getRole())
-                    ? new String[]{"USER", "ADMIN"} : new String[]{"USER"};
-            return User.withUsername(user.getId()).password(hash).authorities(authorities).build();
+            return new ShopPrincipal(user);
         };
     }
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity httpSecurity,
+    public SecurityFilterChain filterChain(HttpSecurity httpSecurity, UserRepository repository,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
         var bearerChallenge = new BearerTokenAuthenticationEntryPoint();
         var bearerDenied = new BearerTokenAccessDeniedHandler();
@@ -95,7 +100,23 @@ public class SecurityConfig {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthorityPrefix("");
         var authentication = new JwtAuthenticationConverter();
-        authentication.setJwtGrantedAuthoritiesConverter(authorities);
+        authentication.setJwtGrantedAuthoritiesConverter(jwt -> {
+            String id = jwt.getSubject();
+            if (id == null || id.isBlank()) throw new InvalidBearerTokenException("Missing account");
+            var granted = authorities.convert(jwt);
+            String role = granted.stream().anyMatch(a -> "ADMIN".equals(a.getAuthority())) ? "ADMIN" : "USER";
+            // Tokens predating credential versions correspond to unchanged accounts.
+            String version = jwt.hasClaim("ver") ? jwt.getClaimAsString("ver") : "0";
+            try {
+                repository.findById(id)
+                        .filter(user -> role.equals(user.getRole()))
+                        .filter(user -> Long.toString(user.getCredentialVersion()).equals(version))
+                        .orElseThrow(() -> new InvalidBearerTokenException("Account access changed"));
+            } catch (DataAccessException failure) {
+                throw new OAuth2AuthenticationException(new OAuth2Error("temporarily_unavailable"), failure);
+            }
+            return granted;
+        });
         var csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName(null);
         return httpSecurity
@@ -125,7 +146,12 @@ public class SecurityConfig {
     }
     @Bean
     JwtDecoder jwtDecoder(){
-        return NimbusJwtDecoder.withPublicKey(rsakeysConfig.publicKey()).build();
+        var decoder = NimbusJwtDecoder.withPublicKey(rsakeysConfig.publicKey()).build();
+        var time = new JwtTimestampValidator(Duration.ZERO);
+        time.setAllowEmptyExpiryClaim(false);
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
+                new JwtIssuerValidator(ShopPrincipal.ISSUER), time));
+        return decoder;
     }
     @Bean
     JwtEncoder jwtEncoder(){

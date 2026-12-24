@@ -27,6 +27,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ProblemDetail> invalidCredentials(AuthenticationException exception) {
+        if (exception.getCause() instanceof DataAccessException failure) return databaseFailure(failure);
         return error(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
