@@ -7,6 +7,7 @@
 
 <form method="POST" action="?/save" {@attach enhance()}>
   <input type="hidden" name="id" value={id} />
+  <input type="hidden" name="intent" value={saved ? 'unsave' : 'save'} />
   <button class="icon" aria-pressed={saved} aria-label={(saved ? 'Unsave ' : 'Save ') + name}>
     <Heart fill={saved ? 'currentColor' : 'none'} />
   </button>
