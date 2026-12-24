@@ -24,24 +24,24 @@ test('browse, search, save, change quantities and remove an item', async ({ page
   await page.goto('/');
   await expect(page.locator('article')).toHaveCount(4);
   await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await page.getByRole('searchbox').fill('Lamp');
+  await page.getByRole('searchbox').fill('Rose');
   await page.getByRole('searchbox').press('Enter');
-  await expect(page.locator('article h3')).toHaveText(['Noma Table Lamp', 'Toma Side Table', 'Yori Paper Lamp']);
+  await expect(page.locator('article h3')).toHaveText(['Ward Atlas', 'Taif Nocturne', 'Yasmin El Nil']);
   await page.getByLabel('Sort by').selectOption('low');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.locator('article h3').first()).toHaveText('Yori Paper Lamp');
-  await page.getByRole('button', { name: 'Save Noma Table Lamp' }).click();
-  await expect(page.getByRole('button', { name: 'Unsave Noma Table Lamp' })).toBeVisible();
+  await expect(page.locator('article h3').first()).toHaveText('Yasmin El Nil');
+  await page.getByRole('button', { name: 'Save Ward Atlas' }).click();
+  await expect(page.getByRole('button', { name: 'Unsave Ward Atlas' })).toBeVisible();
   await page.reload();
   await page.getByRole('link', { name: 'Saved pieces, 1' }).click();
-  await page.getByRole('link', { name: 'Noma Table Lamp', exact: true }).click();
+  await page.getByRole('link', { name: 'Ward Atlas', exact: true }).click();
   await page.getByLabel('Quantity').fill('2');
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  await expect(page.getByRole('complementary')).toContainText('€330');
-  await page.getByRole('button', { name: 'Increase Noma Table Lamp' }).click();
-  await expect(page.getByRole('complementary')).toContainText('€495');
+  await expect(page.getByRole('complementary')).toContainText('€116');
+  await page.getByRole('button', { name: 'Increase Ward Atlas' }).click();
+  await expect(page.getByRole('complementary')).toContainText('€174');
   await page.reload();
-  await page.getByRole('button', { name: 'Remove Noma Table Lamp' }).click();
+  await page.getByRole('button', { name: 'Remove Ward Atlas' }).click();
   await expect(page.getByText('Your bag is empty')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -50,9 +50,9 @@ test('mobile menu, filters, sold-out and missing products', async ({ page }) => 
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('link', { name: 'Décor' }).click();
-  await expect(page.locator('h1')).toHaveText('Décor');
-  await expect(page.getByLabel('Category')).toHaveValue('Décor');
+  await page.getByRole('link', { name: 'Fresh' }).click();
+  await expect(page.locator('h1')).toHaveText('Fresh');
+  await expect(page.getByLabel('Category')).toHaveValue('Fresh');
   await expect(page.getByText('Sold out')).toBeVisible();
   await page.getByLabel('In stock').check();
   await page.getByRole('button', { name: 'Apply' }).click();
@@ -73,49 +73,49 @@ test('mobile menu, filters, sold-out and missing products', async ({ page }) => 
 test('foreign origins cannot change the bag', async ({ request }) => {
   const result = await request.post('/shop?/changeBag', {
     headers: { origin: 'https://elsewhere.invalid' },
-    form: { id: '02-dome', quantity: 1, intent: 'add' }
+    form: { id: '02-ward', quantity: 1, intent: 'add' }
   });
   expect(result.status()).toBe(403);
   expect(result.headers()['set-cookie']).toBeUndefined();
 });
 
 test('quantity buttons in an older tab adjust the current bag without removing the last unit', async ({ page, context }) => {
-  await page.goto('/product/10-tray');
+  await page.goto('/product/10-sahara');
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  const quantity = page.getByLabel('Quantity of Miro Walnut Tray');
+  const quantity = page.getByLabel('Quantity of Sahara Gold');
   await expect(quantity).toHaveText('1');
   const other = await context.newPage();
-  await other.goto('/product/10-tray');
+  await other.goto('/product/10-sahara');
   await other.getByLabel('Quantity').fill('3');
   await other.getByRole('button', { name: 'Add to bag' }).click();
-  const otherQuantity = other.getByLabel('Quantity of Miro Walnut Tray');
+  const otherQuantity = other.getByLabel('Quantity of Sahara Gold');
   await expect(otherQuantity).toHaveText('4');
 
-  await page.getByRole('button', { name: 'Increase Miro Walnut Tray' }).click();
+  await page.getByRole('button', { name: 'Increase Sahara Gold' }).click();
   await expect(quantity).toHaveText('5');
   await other.reload();
   await expect(otherQuantity).toHaveText('5');
-  const decrease = other.getByRole('button', { name: 'Decrease Miro Walnut Tray' });
+  const decrease = other.getByRole('button', { name: 'Decrease Sahara Gold' });
   for (const count of [4, 3, 2, 1]) {
     await decrease.click();
     await expect(otherQuantity).toHaveText(String(count));
   }
-  await page.getByRole('button', { name: 'Decrease Miro Walnut Tray' }).click();
+  await page.getByRole('button', { name: 'Decrease Sahara Gold' }).click();
   await expect(quantity).toHaveText('1');
-  await expect(page.getByRole('button', { name: 'Decrease Miro Walnut Tray' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Decrease Sahara Gold' })).toBeDisabled();
 });
 
 test('repeating Save and Unsave in older tabs keeps the requested state', async ({ page, context }) => {
   const other = await context.newPage();
   const tabs = [page, other];
-  for (const tab of tabs) await tab.goto('/product/10-tray');
+  for (const tab of tabs) await tab.goto('/product/10-sahara');
   for (const tab of tabs) {
-    await tab.getByRole('button', { name: 'Save Miro Walnut Tray', exact: true }).click();
-    await expect(tab.getByRole('button', { name: 'Unsave Miro Walnut Tray' })).toBeVisible();
+    await tab.getByRole('button', { name: 'Save Sahara Gold', exact: true }).click();
+    await expect(tab.getByRole('button', { name: 'Unsave Sahara Gold' })).toBeVisible();
   }
   for (const tab of tabs) {
-    await tab.getByRole('button', { name: 'Unsave Miro Walnut Tray' }).click();
-    await expect(tab.getByRole('button', { name: 'Save Miro Walnut Tray', exact: true })).toBeVisible();
+    await tab.getByRole('button', { name: 'Unsave Sahara Gold' }).click();
+    await expect(tab.getByRole('button', { name: 'Save Sahara Gold', exact: true })).toBeVisible();
   }
   await page.goto('/saved');
   await expect(page.getByText('Find something you love')).toBeVisible();
@@ -123,18 +123,18 @@ test('repeating Save and Unsave in older tabs keeps the requested state', async 
 
 test('overlapping additions from two tabs keep both products', async ({ page, context }) => {
   const other = await context.newPage();
-  await Promise.all([page.goto('/product/10-tray'), other.goto('/product/02-dome')]);
+  await Promise.all([page.goto('/product/10-sahara'), other.goto('/product/02-ward')]);
   // Start both submissions together while both tabs still show an empty bag.
   await Promise.all([page, other].map(tab => tab.getByRole('button', { name: 'Add to bag' }).click()));
   await Promise.all([page, other].map(tab => expect(tab).toHaveURL('/bag')));
   await page.reload();
-  await expect(page.getByLabel('Quantity of Miro Walnut Tray')).toHaveText('1');
-  await expect(page.getByLabel('Quantity of Noma Table Lamp')).toHaveText('1');
+  await expect(page.getByLabel('Quantity of Sahara Gold')).toHaveText('1');
+  await expect(page.getByLabel('Quantity of Ward Atlas')).toHaveText('1');
 });
 
 test('overlapping saves from two tabs keep both products', async ({ page, context }) => {
   const other = await context.newPage();
-  await Promise.all([page.goto('/product/10-tray'), other.goto('/product/02-dome')]);
+  await Promise.all([page.goto('/product/10-sahara'), other.goto('/product/02-ward')]);
   await Promise.all([page, other].map(tab => tab.getByRole('button', { name: /^Save / }).click()));
   await Promise.all([page, other].map(tab => expect(tab.getByRole('button', { name: /^Unsave / })).toBeVisible()));
   await page.goto('/saved');
@@ -143,9 +143,18 @@ test('overlapping saves from two tabs keep both products', async ({ page, contex
 
 test('sequential shopping still works without Web Locks', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
-  await page.goto('/product/10-tray');
-  await page.getByRole('button', { name: 'Save Miro Walnut Tray', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Unsave Miro Walnut Tray' })).toBeVisible();
+  await page.goto('/product/10-sahara');
+  await page.getByRole('button', { name: 'Save Sahara Gold', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Unsave Sahara Gold' })).toBeVisible();
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  await expect(page.getByLabel('Quantity of Miro Walnut Tray')).toHaveText('1');
+  await expect(page.getByLabel('Quantity of Sahara Gold')).toHaveText('1');
+});
+
+test('a previous demo bag and saved list stay separate from the perfume catalog', async ({ context, page, baseURL }) => {
+  await context.addCookies(['bag', 'saved'].map(name => ({ name, value: '01-lounge%3A1', url: baseURL! })));
+  await page.goto('/bag');
+  await expect(page.getByText('Your bag is empty')).toBeVisible();
+  await page.goto('/saved');
+  await expect(page.getByText('Find something you love')).toBeVisible();
+  expect((await context.cookies()).filter(c => c.name === 'bag' || c.name === 'saved')).toHaveLength(2);
 });

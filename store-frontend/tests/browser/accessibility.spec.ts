@@ -23,7 +23,7 @@ async function audit(page: Page) {
 test('public pages fit a narrow viewport and pass automated accessibility checks', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const route of ['/', '/shop', '/journal', '/journal/reading-corner', '/product/02-dome',
+  for (const route of ['/', '/shop', '/journal', '/journal/reading-corner', '/product/02-ward',
     '/sign-in?create=1', '/delivery', '/bag', '/saved', '/missing']) {
     await page.goto(route);
     await audit(page);
@@ -33,7 +33,7 @@ test('public pages fit a narrow viewport and pass automated accessibility checks
 test('account, checkout and operator screens pass automated accessibility checks', async ({ page }) => {
   await createCustomer(page);
   await audit(page);
-  await page.goto('/product/02-dome');
+  await page.goto('/product/02-ward');
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await expect(page).toHaveURL('/bag');
   await audit(page);
@@ -53,7 +53,7 @@ test('account, checkout and operator screens pass automated accessibility checks
   await expect(page.getByRole('heading', { name: 'Cancelled' })).toBeVisible();
   await createStaff(page);
   await audit(page);
-  for (const route of ['/admin' + id, '/admin/products', '/admin/products/new', '/admin/products/02-dome']) {
+  for (const route of ['/admin' + id, '/admin/products', '/admin/products/new', '/admin/products/02-ward']) {
     await page.goto(route);
     await audit(page);
   }

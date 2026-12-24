@@ -10,15 +10,15 @@ import { authenticated, checkAccount, cookieOptions, profile } from '#lib/server
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 function confirmed(event: RequestEvent, id: string): never {
-  event.cookies.delete('bag', { path: '/' });
-  event.cookies.delete('checkout', { path: '/' });
+  event.cookies.delete('perfumera_bag', { path: '/' });
+  event.cookies.delete('perfumera_checkout', { path: '/' });
   redirect(303, '/orders/' + id + '?placed=1');
 }
 
 export const load = (async event => {
-  if (!parseBag(event.cookies.get('bag')).length) redirect(303, '/bag');
+  if (!parseBag(event.cookies.get('perfumera_bag')).length) redirect(303, '/bag');
   const user = await profile(event);
-  let requestId = event.cookies.get('checkout');
+  let requestId = event.cookies.get('perfumera_checkout');
   if (requestId && validRequestId(requestId)) {
     // A response may have been lost after the transaction committed, even for the last item in stock.
     const result = await authenticated(event, 'orders/co-' + requestId).catch(cause => {
@@ -34,7 +34,7 @@ export const load = (async event => {
     if (result.status !== 404) error(503, 'Check your orders before submitting this bag again.');
   } else {
     requestId = randomUUID();
-    event.cookies.set('checkout', requestId, { ...cookieOptions(event.url), maxAge: 60 * 60 * 24 * 30 });
+    event.cookies.set('perfumera_checkout', requestId, { ...cookieOptions(event.url), maxAge: 60 * 60 * 24 * 30 });
   }
   const lines = await items(event.cookies);
   if (!canOrder(lines)) redirect(303, '/bag');
@@ -56,7 +56,7 @@ export const actions = {
   default: async event => {
     const form = await event.request.formData();
     const requestId = field(form, 'requestId');
-    if (!validRequestId(requestId) || requestId !== event.cookies.get('checkout')) redirect(303, '/bag');
+    if (!validRequestId(requestId) || requestId !== event.cookies.get('perfumera_checkout')) redirect(303, '/bag');
     const conflict = await checkAccount(event, form);
     if (conflict) return conflict;
     const method = event.url.searchParams.get('method') === 'PICKUP' ? 'PICKUP' : 'DELIVERY';

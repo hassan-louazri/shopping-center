@@ -6,7 +6,7 @@ import { seed } from './demo.mjs';
 
 const [mode, name, pid] = process.argv.slice(2);
 assert.ok(['dev', 'test', 'verify-restore'].includes(mode));
-assert.match(name, mode === 'dev' ? /^shop_dev$/ : /^shop_test_[0-9]+$/);
+assert.match(name, mode === 'dev' ? /^perfumera_dev$/ : /^shop_test_[0-9]+$/);
 const host = '127.0.0.1:' + (mode === 'dev' ? 27078 : 27079);
 const uri = 'mongodb://' + host;
 const direct = await MongoClient.connect(uri + '/admin?directConnection=true', { serverSelectionTimeoutMS: 15000 });

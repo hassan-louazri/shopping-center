@@ -4,7 +4,7 @@ import { changeRole, createCustomer, createStaff, login } from './accounts.ts';
 test('an old tab cannot save contact details or place an order on a different account', async ({ page, context }) => {
   await createCustomer(page);
   const checkout = await context.newPage();
-  await checkout.goto('/product/10-tray');
+  await checkout.goto('/product/10-sahara');
   await checkout.getByRole('button', { name: 'Add to bag' }).click();
   await checkout.getByRole('link', { name: 'Checkout' }).click();
   await checkout.getByRole('link', { name: /Studio pickup/ }).click();
@@ -86,7 +86,7 @@ test('sign up, edit profile, sign out and sign back in', async ({ page, context 
 test('an invalid session returns to sign-in and keeps the bag', async ({ page, context, baseURL }) => {
   await context.addCookies([
     { name: 'session', value: 'expired', url: baseURL! },
-    { name: 'bag', value: '01-lounge%3A1', url: baseURL! }
+    { name: 'perfumera_bag', value: '01-layl%3A1', url: baseURL! }
   ]);
   await page.goto('/account');
   await expect(page).toHaveURL(/sign-in/);

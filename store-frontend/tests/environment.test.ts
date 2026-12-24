@@ -31,6 +31,7 @@ test('browser checks require all three verification endpoints before touching a 
     { ORIGIN: 'https://public.example.test' },
     { SHOP_API_URL: 'http://127.0.0.1:8080' },
     { SPRING_MONGODB_URI: expected.SPRING_MONGODB_URI.replace('shop_test_123', 'shop_dev') },
+    { SPRING_MONGODB_URI: expected.SPRING_MONGODB_URI.replace('shop_test_123', 'perfumera_dev') },
     { SPRING_MONGODB_URI: expected.SPRING_MONGODB_URI.replace('27079', '27078') }
   ]) assert.throws(() => testShop({ ...expected, ...change }), /scripts\/check/);
 });
