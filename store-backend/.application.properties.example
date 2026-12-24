@@ -1,4 +1,4 @@
-spring.data.mongodb.uri=
+spring.mongodb.uri=
 # Order mutations require a MongoDB replica set; see ORDERS.md.
 # Server-side flat shipping charge, in the same currency units as product prices.
 orders.shipping-cost=${ORDER_SHIPPING_COST:0.00}

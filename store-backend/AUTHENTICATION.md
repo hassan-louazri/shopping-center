@@ -1,6 +1,6 @@
 # Database authentication and user management
 
-Configure `spring.data.mongodb.uri` externally for the deployment database and
+Configure `spring.mongodb.uri` externally for the deployment database and
 provide the external RSA files described in [JWT_KEYS.md](JWT_KEYS.md).
 No demo accounts or default administrator credentials are installed.
 

@@ -1,6 +1,5 @@
 package com.storebackend.controller;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -14,16 +13,13 @@ import com.storebackend.exceptions.BadRequestException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
 public class AuthController {
-    private JwtEncoder jwtEncoder;
-
-    private AuthenticationManager authenticationManager;
-
+    private final JwtEncoder jwtEncoder;
+    private final AuthenticationManager authenticationManager;
 
     public AuthController(JwtEncoder jwtEncoder, AuthenticationManager authenticationManager) {
         this.jwtEncoder = jwtEncoder;
@@ -45,6 +41,7 @@ public class AuthController {
         String subject = authentication.getName();
         String scope = authentication.getAuthorities()
                 .stream().map(GrantedAuthority::getAuthority)
+                .filter(role -> "USER".equals(role) || "ADMIN".equals(role))
                 .collect(Collectors.joining(" "));
 
         Instant instant = Instant.now();
@@ -58,10 +55,7 @@ public class AuthController {
 
         String jwtAccessToken = jwtEncoder.encode(JwtEncoderParameters.from(jwtClaimsSet)).getTokenValue();
 
-        Map<String, String> idToken = new HashMap<>();
-        idToken.put("accessToken", jwtAccessToken);
-
-        return new ResponseEntity<>(idToken, HttpStatus.OK);
+        return ResponseEntity.ok(Map.of("accessToken", jwtAccessToken));
     }
 
 }
