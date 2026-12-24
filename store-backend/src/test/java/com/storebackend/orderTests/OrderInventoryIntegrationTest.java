@@ -81,6 +81,21 @@ class OrderInventoryIntegrationTest {
         mongo.getDb().drop();
     }
 
+    @Test void catalogFiltersSortsAndPagesWithoutTreatingSearchTextAsRegex() {
+        for (int i = 1; i <= 3; i++) {
+            var item = new ProductDTO("Desk " + i, BigDecimal.valueOf(i), "/images/desk.webp", i - 1);
+            item.setCategory("Furniture");
+            item.setDescription("Oak [natural]");
+            inventory.addProduct(item);
+        }
+        assertThat(inventory.categories()).containsExactly("Furniture");
+        var results = inventory.getProducts("[NATURAL]", "Furniture", "high", true, 1, 1);
+        assertThat(results.getTotalElements()).isEqualTo(2);
+        assertThat(results.getContent()).extracting(Product::getName).containsExactly("Desk 2");
+        assertThat(inventory.getProducts(".*", "", "low", false, 0, 10)).isEmpty();
+        assertThat(inventory.getProducts("oak", "Lighting", "featured", false, 0, 10)).isEmpty();
+    }
+
     @Test void storesServerTotalsAsDecimalsAndDecrementsStock() {
         product("a", "0.10", 5);
         product("b", "0.20", 2);

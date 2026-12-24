@@ -158,13 +158,13 @@ class ApiValidationTest {
         when(users.findAll()).thenThrow(new RuntimeException("private database password"));
         problem(mvc.perform(get("/api/v1/users")), 500)
                 .andExpect(jsonPath("$.detail").value("An unexpected error occurred"));
-        doThrow(new DataAccessResourceFailureException("private database address")).when(products).findAll();
+        doThrow(new DataAccessResourceFailureException("private database address")).when(mongo).count(any(org.springframework.data.mongodb.core.query.Query.class), eq(com.storebackend.entities.Product.class));
         problem(mvc.perform(get("/api/v1/products")), 503);
-        doThrow(new OptimisticLockingFailureException("stale")).when(products).findAll();
+        doThrow(new OptimisticLockingFailureException("stale")).when(mongo).count(any(org.springframework.data.mongodb.core.query.Query.class), eq(com.storebackend.entities.Product.class));
         problem(mvc.perform(get("/api/v1/products")), 409);
         MongoException conflict = new MongoException("write conflict");
         conflict.addLabel("TransientTransactionError");
-        doThrow(new DataAccessResourceFailureException("abort", conflict)).when(products).findAll();
+        doThrow(new DataAccessResourceFailureException("abort", conflict)).when(mongo).count(any(org.springframework.data.mongodb.core.query.Query.class), eq(com.storebackend.entities.Product.class));
         problem(mvc.perform(get("/api/v1/products")), 409);
     }
 
