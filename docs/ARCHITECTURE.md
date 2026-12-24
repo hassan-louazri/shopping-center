@@ -31,7 +31,13 @@ Every bearer request checks the current role and credential version against the 
 
 Browser tabs share a session. Contact, checkout, cancellation and desk forms compare the account that opened the form with the current profile before sending a write. A mismatch discards the submitted data. This prevents accidental cross-account edits. Only Spring can authorize the action.
 
-The bag and saved list are untrusted device cookies with a 30-day lifetime. They contain product IDs and quantities. Changing the bag rotates the checkout UUID. Spring owns all stock and authorization decisions. No reservation is made for a bag. Price, contact and product data are rechecked on submission. The main purchase path also works with native HTML forms when client scripts are disabled.
+The bag and saved list are untrusted device cookies with a 30-day lifetime. They contain product IDs and quantities. Changing the bag rotates the checkout UUID. Sign-out removes the session and keeps the bag with that UUID. A confirmed purchase clears both bag and UUID. An unrelated account cannot recover the receipt through checkout, even with staff read access.
+
+Quantity buttons post relative changes against the current cookie. Saved-item forms request an explicit final state. [Shopping forms](../store-frontend/src/lib/shopping.ts) use a separate browser lock per list to serialize overlapping writes until the response arrives. Without Web Locks or JavaScript, sequential updates still work. Concurrent cookie writes can overwrite each other in those clients. This coordination covers bag and saved-list operations only. Avoid editing a bag while submitting an order.
+
+Checkout keeps the delivery draft in the current form, scoped to the account and checkout ID. Changing methods without client scripts reloads contact details and shows a warning. The public delivery page and checkout use the same destination list. [Spring](../store-backend/src/main/java/com/storebackend/config/DeliveryCountries.java) enforces it after checking for a previous receipt and before inventory changes. Profiles can store an address outside the delivery area.
+
+Spring owns all stock and authorization decisions. No reservation is made for a bag. Price, contact and product data are rechecked on submission. The main purchase path also works with native HTML forms when client scripts are disabled.
 
 ## A sale from click to cash
 
@@ -39,7 +45,7 @@ The bag and saved list are untrusted device cookies with a 30-day lifetime. They
 2. Spring checks the authenticated owner, looks up the checkout UUID and runs the reservation against current inventory. A changed quote aborts the sale. A matching replay returns the same receipt, even after a price change.
 3. The buyer sees the receipt in their account. Staff see the order in the open queue and arrange handoff by phone. Refresh the queue to receive updates.
 4. Staff progress the order and confirm the full amount in cash at handoff. The order keeps the original names, prices, currency, charge, contact and image references. A printout includes the order details and payment status. It omits images, navigation and interactive controls.
-5. If a response is lost, check the buyer’s history or reopen checkout with the same bag. Do this before modifying the bag, switching users or clearing cookies. A different UUID represents a different purchase.
+5. If a response is lost, check the buyer’s history or reopen checkout with the same bag. Sign back into the original account before retrying. Do this before modifying the bag or clearing cookies. A different UUID represents a different purchase.
 
 | State | Payment | Who can act |
 | --- | --- | --- |

@@ -6,11 +6,17 @@ Run `./scripts/check` from the repository root with development stopped. Use the
 
 1. Verify pinned tool archives on installation, install locked npm dependencies, type-check Svelte and TypeScript, run Node tests and build the adapter output. Install the Playwright Chromium headless shell using its cache.
 2. Start a private single-node replica set on `127.0.0.1:27079`. Check the process ID and replica set membership before seeding a fresh `shop_test_` database. Maven runs unit, MVC, authorization, configuration and real transaction tests. Each integration suite uses its own database.
-3. Inspect the executable jar for key material and test security classes. Start Spring in the prod profile on port 18080 with temporary test keys, EUR and a 4.50 delivery fee. Check liveness and readiness. Run the built Node server on port 15173.
+3. Inspect the executable jar for key material and test security classes. Start Spring in the prod profile on port 18080 with temporary test keys, EUR, a 4.50 delivery fee and `SHOP_DELIVERY_COUNTRIES=MA,FR,JP`. The list is a test fixture. Check liveness and readiness. Run the built Node server on port 15173.
 4. Drive the shop in Chromium. Check discovery, saved items, registration and sign-in, profile updates, customer and staff permissions, delivery, pickup, printable receipts, cancellation, duplicate prevention, stale edits, last-unit inventory, narrow screens, keyboard navigation and automated accessibility. The customer and operator run in separate contexts for handoff. Stop the test database. Expect Spring liveness to stay up and both readiness endpoints to return 503. Restart MongoDB and check the shop recovers. Stop Spring and check the storefront response and order guidance during an API outage.
 5. With writers stopped, dump the test database to a compressed in-memory archive. Restore it to a fresh namespace and compare BSON documents and indexes for every collection. Clean up both test databases on success. Stop only services owned by the launcher.
 
 The launcher clears inherited `SPRING_*` settings in its own process and starts its local API with classpath configuration. The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure.
+
+## Checkout reliability regressions
+
+- [Checkout](../store-frontend/tests/browser/checkout.spec.ts) simulates a committed sale with the response lost by restoring pre-submit cookies. Sign out, change users and return to the buyer. Only the buyer recovers the original receipt. Check profile isolation, address changes during method switches, the public delivery list and rejection of a modified country selector.
+- [Shopping](../store-frontend/tests/browser/catalog.spec.ts) covers stale tabs, overlapping additions and saves, and a browser without Web Locks. The final assertions read the persisted bag or saved list.
+- [Transactional delivery](../store-backend/src/test/java/com/storebackend/orderTests/OrderInventoryIntegrationTest.java) verifies a rejected country leaves stock and the checkout ID available for pickup. [Configuration tests](../store-backend/src/test/java/com/storebackend/config/DeliveryCountriesTest.java) cover invalid lists, unrestricted countries and aliases.
 
 ## Narrow checks
 

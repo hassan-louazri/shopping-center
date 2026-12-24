@@ -20,11 +20,13 @@ Open [127.0.0.1:5173](http://127.0.0.1:5173). Ctrl+C stops the web process, API 
 
 On another platform, supply Java 17, Maven 3.9+, MongoDB 8 and Bash with `wait -n` in PATH. Verification also needs MongoDB Database Tools with `mongodump` and `mongorestore`. The automatic installer targets Linux x86-64. Logs and Java tools live in `.shop/`. npm and Playwright also use their normal caches. A fresh checkout uses original vector illustrations. Place licensed local images in `store-frontend/static/images/` before startup or building.
 
-Development defaults to EUR, free delivery and pickup by appointment. To try a flat fee and different pickup instructions start the shop with
+Development defaults to EUR, unrestricted countries, free delivery and pickup by appointment. To try a flat fee, delivery to two countries and different pickup instructions, run
 
 ```bash
-ORDER_SHIPPING_COST=4.50 SHOP_PICKUP='Collect at the front desk' ./scripts/dev
+SHOP_DELIVERY_COUNTRIES=MA,FR ORDER_SHIPPING_COST=4.50 SHOP_PICKUP='Collect at the front desk' ./scripts/dev
 ```
+
+Open [Delivery & pickup](http://127.0.0.1:5173/delivery) and expand **Where we deliver**. The example allows Morocco and France. Set your own two-letter country codes before taking orders. This setting cannot restrict cities or postal codes.
 
 The first start seeds 12 products. Later starts preserve your edits. Use a fresh database for a different currency. Changing `SHOP_CURRENCY` reinterprets existing product prices without converting them.
 
@@ -36,7 +38,7 @@ The first start seeds 12 products. Later starts preserve your edits. Use a fresh
 4. Open [Shop desk](http://127.0.0.1:5173/admin) in the staff window. Refresh the queue, open the order, arrange handoff by phone, start preparing and mark it ready.
 5. Confirm cash only after collecting it and handing over the goods. The order moves to Completed. Refresh the customer receipt to see the payment time. Use **Print order** for a paper copy.
 
-No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. If prompted, sign in again with the same account. The browser keeps the bag and returns you to the selected checkout method. Review the details again before submitting. Unsaved text is discarded. Staff should check the latest order status before repeating a payment action.
+No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. If prompted, sign in again with the same account. The browser keeps the bag and returns you to the selected checkout method. Review the details again before submitting. Switching between delivery and pickup in the same checkout preserves address edits with JavaScript enabled. Reloading the page or signing in again discards unsaved text. If you lose confirmation, check **My orders** or reopen the unchanged bag with the same account before editing it. Staff should check the latest order status before repeating a payment action.
 
 Use **Shop desk → Products** to add stock, publish or edit products and mark pieces as featured. Typing a new category adds it to the shop filters. Zero stock keeps a sold-out listing visible. Removal needs confirmation and is blocked while any open order reserves the product. Reload a stale edit before retrying.
 
