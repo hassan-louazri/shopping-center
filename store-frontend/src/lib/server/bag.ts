@@ -1,12 +1,9 @@
 import { error, fail, redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
 import { parseBag, pack, validId, MAX_LINES, MAX_QUANTITY, type Line, type BasketLine } from '#lib/bag.ts';
 import { request } from './api.ts';
+import { cookieOptions } from './session.ts';
 import type { Product } from '#lib/catalog.ts';
 
-export function cookieOptions(url: URL) {
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  return { httpOnly: true, secure: !loopback || url.protocol === 'https:', path: '/', sameSite: 'lax' as const };
-}
 
 export async function items(cookies: Cookies, key = 'bag'): Promise<BasketLine[]> {
   return Promise.all(parseBag(cookies.get(key)).map(async line => {

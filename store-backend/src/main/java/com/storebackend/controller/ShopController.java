@@ -1,6 +1,7 @@
 package com.storebackend.controller;
 
 import com.storebackend.service.ProductService;
+import com.storebackend.models.Contact;
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
@@ -32,5 +33,10 @@ public class ShopController {
     @GetMapping("/api/v1/shop")
     public Shop shop() {
         return new Shop(currency, shipping, pickup, products.categories());
+    }
+
+    @GetMapping("/api/v1/shop/countries")
+    public List<String> countries() {
+        return Contact.COUNTRIES;
     }
 }

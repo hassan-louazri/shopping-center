@@ -4,6 +4,7 @@ import com.storebackend.entities.Order;
 import com.storebackend.entities.User;
 import com.storebackend.exceptions.BadRequestException;
 import com.storebackend.models.UserDTO;
+import com.storebackend.models.Contact;
 import com.storebackend.repository.OrderRepository;
 import com.storebackend.repository.UserRepository;
 
@@ -11,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,10 +37,17 @@ public class UserService {
     }
 
     public User createUser(UserDTO userDTO) {
-        if(!userValidator(userDTO)) {
+        return createUser(userDTO, true);
+    }
+
+    public User register(UserDTO input) {
+        return createUser(input, false);
+    }
+
+    private User createUser(UserDTO userDTO, boolean addressRequired) {
+        if (!validUser(userDTO, addressRequired)) {
             throw new BadRequestException("Invalid Request. Please check user data.");
         }
-        // check if user already exists
         Optional<User> exists = userRepository.findByMail(userDTO.getMail());
         if(exists.isPresent()) {
             throw new BadRequestException("Invalid Request. User already exists.");
@@ -52,22 +61,31 @@ public class UserService {
 
     public Optional<User> getUserById(String id) {
         requireId(id);
-        Optional<User> found = userRepository.findById(id); 
-        if(found.isPresent()) return found;
-        else throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        Optional<User> found = userRepository.findById(id);
+        if (found.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        return found;
     }
 
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
-    public void updateUser(String id, UserDTO userDTO) {
-        // check id is valid
-        requireId(id);
-        // Vérifiez les informations de l'utilisateur avant la mise à jour
-        if(!userValidator(userDTO)) throw new BadRequestException("Invalid request. Incorrect information was provided.");
+    @Transactional
+    public void updateContact(String id, Contact contact) {
+        if (contact == null || !contact.valid(false)) throw new BadRequestException("Invalid contact");
+        User user = getUserById(id).orElseThrow();
+        user.setName(contact.name());
+        user.setPhone(contact.phone());
+        user.setAddress(contact.address());
+        user.setCountry(contact.country());
+        saveUser(user);
+    }
 
-        // check user is valid and present
+    @Transactional
+    public void updateUser(String id, UserDTO userDTO) {
+        requireId(id);
+        if (!validUser(userDTO, true)) throw new BadRequestException("Invalid request. Incorrect information was provided.");
+
         Optional<User> optionalUser = userRepository.findById(id);
         if (optionalUser.isPresent()) {
             User user = optionalUser.get();
@@ -108,14 +126,14 @@ public class UserService {
         return userOrders;
     }
 
-    private boolean userValidator(UserDTO userDTO) {
-        return userDTO != null && userDTO.getName() != null && !userDTO.getName().isBlank()
-                && userDTO.getAddress() != null && !userDTO.getAddress().isBlank()
+    private boolean validUser(UserDTO userDTO, boolean addressRequired) {
+        return userDTO != null
                 && userDTO.getPassword() != null && !userDTO.getPassword().isBlank()
                 && userDTO.getPassword().length() >= 8
                 && userDTO.getPassword().getBytes(StandardCharsets.UTF_8).length <= 72
-                && userDTO.getMail() != null && userDTO.getPhone() != null && userDTO.getCountry() != null
-                && validateEmail(userDTO.getMail()) && validatePhone(userDTO.getPhone()) && validateCountry(userDTO.getCountry());
+                && userDTO.getMail() != null && userDTO.getMail().length() <= 254 && EMAIL.matcher(userDTO.getMail()).matches()
+                && new Contact(userDTO.getName(), userDTO.getPhone(), userDTO.getCountry(), userDTO.getAddress())
+                    .valid(addressRequired);
     }
 
     private User saveUser(User user) {
@@ -126,28 +144,7 @@ public class UserService {
         }
     }
 
-    private boolean validateEmail(String mail) {
-        return EMAIL.matcher(mail).matches();
-    }
-
-    private boolean validatePhone(String phone) {
-        // Preserve ten-digit local numbers; international numbers allow grouped spaces/hyphens.
-        return phone.matches("[0-9]{10}")
-                || phone.matches("\\+[1-9][0-9]*(?:[ -][0-9]+)*")
-                && phone.replace(" ", "").replace("-", "").matches("\\+[1-9][0-9]{7,14}");
-    }
-
     private void requireId(String id) {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("User ID cannot be null or empty.");
-    }
-
-    private boolean validateCountry(String country) {
-        //TODO: change
-        String[] availableCountries = {"Morocco", "France", "USA", "UK"};
-        for(String availableCountry : availableCountries) {
-            if(country.equalsIgnoreCase(availableCountry)) return true;
-        }
-
-        return false;
     }
 }

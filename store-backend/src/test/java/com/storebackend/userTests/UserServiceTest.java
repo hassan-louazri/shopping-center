@@ -174,6 +174,16 @@ class UserServiceTest {
     }
 
     @Test
+    void rejectsOversizedInputsBeforeLookingUpCredentials() {
+        UserDTO input = new UserDTO("a".repeat(121), "password1", "user@example.org", "0666666666", "France", "A");
+        assertThrows(BadRequestException.class, () -> userService.createUser(input));
+        input.setName("Sample");
+        input.setMail("a".repeat(260) + "@example.net");
+        assertThrows(BadRequestException.class, () -> userService.createUser(input));
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
     void deleteUserSuccess() {
         // Given
         given(userRepository.findById(ArgumentMatchers.anyString())).willReturn(Optional.of(new User()));
