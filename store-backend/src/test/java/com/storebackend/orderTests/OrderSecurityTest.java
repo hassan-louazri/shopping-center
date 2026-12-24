@@ -75,6 +75,39 @@ class OrderSecurityTest {
         verifyNoInteractions(mongo);
     }
 
+    @ParameterizedTest @ValueSource(strings = {"missing", "basic", "bearer"})
+    void authenticationErrorsUseProblemDetailsAndKeepChallenges(String kind) throws Exception {
+        var request = get("/api/v1/orders/other-order");
+        if (kind.equals("basic")) request.header("Authorization", "Basic " +
+                Base64.getEncoder().encodeToString("owner:wrong".getBytes(StandardCharsets.UTF_8)));
+        if (kind.equals("bearer")) request.header("Authorization", "Bearer invalid-token");
+        mvc.perform(request).andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(401)).andExpect(jsonPath("$.detail").value("Invalid credentials"))
+                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith(
+                        kind.equals("bearer") ? "Bearer" : "Basic")));
+    }
+
+    @Test void csrfErrorsUseProblemDetails() throws Exception {
+        mvc.perform(post("/api/v1/orders").header("Authorization", authorization("basic", "owner"))
+                        .contentType("application/json").content(basket("owner")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value("Access denied"));
+        verifyNoInteractions(mongo);
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"basic", "jwt"})
+    void missingOrderUserIsInvalidInputWithoutWeakeningOwnership(String scheme) throws Exception {
+        for (String body : new String[]{"{\"products\":{\"a\":1}}",
+                "{\"user\":null,\"products\":{\"a\":1}}", "{\"user\":\" \",\"products\":{\"a\":1}}"}) {
+            mvc.perform(post("/api/v1/orders").with(csrf()).header("Authorization", authorization(scheme, "owner"))
+                            .contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
+        }
+        verify(orders, never()).save(any());
+        verifyNoInteractions(mongo);
+    }
+
     @ParameterizedTest @ValueSource(strings = {"basic", "jwt"})
     void otherUsersCannotReadReplaceCancelOrCreateOrdersForAnotherUser(String scheme) throws Exception {
         String authorization = authorization(scheme, "owner");

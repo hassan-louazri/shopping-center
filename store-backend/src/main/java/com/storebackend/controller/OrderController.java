@@ -14,8 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 
-import com.storebackend.entities.Order;
-import com.storebackend.exceptions.BadRequestException;
 import com.storebackend.models.OrderDTO;
 import com.storebackend.service.OrderService;
 
@@ -32,34 +30,20 @@ public class OrderController {
 
     @GetMapping("/{id}")
     @PostAuthorize("!returnObject.statusCode.is2xxSuccessful() or hasAuthority('ADMIN') or (hasAuthority('USER') and returnObject.body.user == authentication.name)")
-    public ResponseEntity<?> getOrder(@PathVariable String id) throws Exception {
-        try {
-            Order order = orderService.getOrder(id);
-            return ResponseEntity.ok(order);
-        } catch (BadRequestException e) {
-            return ResponseEntity.notFound().build();
-        }
+    public ResponseEntity<?> getOrder(@PathVariable String id) {
+        return ResponseEntity.ok(orderService.getOrder(id));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('ADMIN') or (hasAuthority('USER') and #orderDTO.userId == authentication.name)")
-    public ResponseEntity<?> newOrder(@RequestBody OrderDTO orderDTO) throws Exception {
-        try {
-            Order newOrder = orderService.newOrder(orderDTO);
-            return ResponseEntity.status(HttpStatus.CREATED).body(newOrder);
-        } catch (BadRequestException e) {
-            return ResponseEntity.badRequest().body("Invalid Request. Please Check DTO");
-        }
+    @PreAuthorize("hasAuthority('ADMIN') or (hasAuthority('USER') and (#orderDTO.userId == null or #orderDTO.userId.isBlank() or #orderDTO.userId == authentication.name))")
+    public ResponseEntity<?> newOrder(@RequestBody OrderDTO orderDTO) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.newOrder(orderDTO));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('USER') or hasAuthority('ADMIN')")
     public ResponseEntity<?> updateOrder(@PathVariable String id, @RequestBody OrderDTO orderDTO) {
-        try {
-            return ResponseEntity.ok(orderService.updateOrder(id, orderDTO));
-        } catch (BadRequestException e) {
-            return ResponseEntity.badRequest().body("Invalid Request. Please Check DTO");
-        }
+        return ResponseEntity.ok(orderService.updateOrder(id, orderDTO));
     }
 
     @DeleteMapping("/{id}")

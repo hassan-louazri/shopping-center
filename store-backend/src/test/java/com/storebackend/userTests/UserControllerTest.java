@@ -90,7 +90,8 @@ public class UserControllerTest {
 
         // Assert
         resultActions.andExpect(status().isBadRequest())
-                     .andExpect(content().string("Invalid Request: Cannot create new User."));
+                     .andExpect(jsonPath("$.status").value(400))
+                     .andExpect(jsonPath("$.detail").value("Invalid request data"));
     }
 
     @Test
@@ -111,7 +112,8 @@ public class UserControllerTest {
 
         // Assert
         resultActions.andExpect(status().isBadRequest())
-                     .andExpect(content().string("Invalid Request: Cannot create new User."));
+                     .andExpect(jsonPath("$.status").value(400))
+                     .andExpect(jsonPath("$.detail").value("Invalid request data"));
     }
 
     @Test
@@ -129,9 +131,9 @@ public class UserControllerTest {
 
     @Test
     void getUserByIdNotFound() throws Exception {
-        String orderId = ArgumentMatchers.anyString();
+        String orderId = "missing-user";
         // Given
-        given(userService.getUserById(orderId)).willThrow(BadRequestException.class);
+        given(userService.getUserById(orderId)).willReturn(Optional.empty());
         // When
         ResultActions response = mockMvc
                         .perform(MockMvcRequestBuilders.get(apiUrl + "/{id}", orderId)

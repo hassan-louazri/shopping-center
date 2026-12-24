@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.storebackend.exceptions.BadRequestException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -34,6 +35,8 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> jwtToken(
             @RequestParam("username") String username,
             @RequestParam("password") String password) {
+
+        if (username.isBlank() || password.isBlank()) throw new BadRequestException("Credentials are required");
 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(username, password)

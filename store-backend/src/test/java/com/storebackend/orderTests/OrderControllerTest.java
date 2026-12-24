@@ -59,7 +59,7 @@ public class OrderControllerTest {
     void getOrderNotFound() throws Exception {
         String orderId = "testOrderId123!!!";
         // Given
-        given(orderService.getOrder(orderId)).willThrow(new BadRequestException("Invalid Request. Product not found."));
+        given(orderService.getOrder(orderId)).willThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Order not found"));
         // When
         ResultActions response = mockMvc
                         .perform(MockMvcRequestBuilders.get(apiUrl + "/{id}", orderId)

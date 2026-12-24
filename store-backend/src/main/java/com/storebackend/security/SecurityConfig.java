@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -33,6 +33,11 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableWebSecurity
@@ -72,7 +77,22 @@ public class SecurityConfig {
         };
     }
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity httpSecurity,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
+        var bearerChallenge = new BearerTokenAuthenticationEntryPoint();
+        var bearerDenied = new BearerTokenAccessDeniedHandler();
+        AuthenticationEntryPoint basicErrors = (request, response, exception) -> {
+            response.setHeader("WWW-Authenticate", "Basic realm=\"Realm\"");
+            errors.resolveException(request, response, null, exception);
+        };
+        AuthenticationEntryPoint bearerErrors = (request, response, exception) -> {
+            bearerChallenge.commence(request, response, exception);
+            errors.resolveException(request, response, null, exception);
+        };
+        AccessDeniedHandler deniedErrors = (request, response, exception) -> {
+            bearerDenied.handle(request, response, exception);
+            errors.resolveException(request, response, null, exception);
+        };
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthorityPrefix("");
         var authentication = new JwtAuthenticationConverter();
@@ -93,9 +113,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/token", "/api/v1/users").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(sess->sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(errorsConfig -> errorsConfig
+                        .authenticationEntryPoint(basicErrors).accessDeniedHandler(deniedErrors))
                 .oauth2ResourceServer((oauth2) -> oauth2
+                        .authenticationEntryPoint(bearerErrors).accessDeniedHandler(deniedErrors)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authentication)))
-                .httpBasic(Customizer.withDefaults())
+                .httpBasic(basic -> basic.authenticationEntryPoint(basicErrors))
                 .build();
     }
     @Bean

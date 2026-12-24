@@ -16,11 +16,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import java.util.regex.Matcher;
 import java.nio.charset.StandardCharsets;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
+    private static final Pattern EMAIL = Pattern.compile("^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,63}$");
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final PasswordEncoder passwordEncoder;
@@ -49,9 +51,10 @@ public class UserService {
     }
 
     public Optional<User> getUserById(String id) {
+        requireId(id);
         Optional<User> found = userRepository.findById(id); 
         if(found.isPresent()) return found;
-        else throw new BadRequestException("Invalid Request. User not found.");
+        else throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
     }
 
     public List<User> getAllUsers() {
@@ -60,7 +63,7 @@ public class UserService {
 
     public void updateUser(String id, UserDTO userDTO) {
         // check id is valid
-        if(id == null || id.isEmpty()) throw new IllegalArgumentException("User ID cannot be null or empty.");
+        requireId(id);
         // Vérifiez les informations de l'utilisateur avant la mise à jour
         if(!userValidator(userDTO)) throw new BadRequestException("Invalid request. Incorrect information was provided.");
 
@@ -79,21 +82,22 @@ public class UserService {
             user.setPasswordHash(passwordEncoder.encode(userDTO.getPassword()));
             saveUser(user);
         } else {
-            throw new BadRequestException("Invalid Request. User with id: " + id + " not found.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
         }
     }
 
     public Boolean deleteUser(String id) {
-        if(id == null || id.isEmpty()) throw new IllegalArgumentException("User ID cannot be null or empty.");
+        requireId(id);
         Optional<User> exists = userRepository.findById(id);
-        if(exists.isEmpty()) throw new BadRequestException("Invalid Request. User to delete not found.");
+        if(exists.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
         
         userRepository.deleteById(id);
         return true;
     }
 
     public List<Order> getUserOrders(String userId) {
-        if(userId == null || userId.isEmpty()) throw new IllegalArgumentException("User ID cannot be null or empty.");
+        requireId(userId);
+        if (!userRepository.existsById(userId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
 
         List<Order> allOrders = orderRepository.findAll();
         List<Order> userOrders = new ArrayList<Order>();
@@ -105,7 +109,9 @@ public class UserService {
     }
 
     private boolean userValidator(UserDTO userDTO) {
-        return userDTO != null && userDTO.getPassword() != null && !userDTO.getPassword().isBlank()
+        return userDTO != null && userDTO.getName() != null && !userDTO.getName().isBlank()
+                && userDTO.getAddress() != null && !userDTO.getAddress().isBlank()
+                && userDTO.getPassword() != null && !userDTO.getPassword().isBlank()
                 && userDTO.getPassword().length() >= 8
                 && userDTO.getPassword().getBytes(StandardCharsets.UTF_8).length <= 72
                 && userDTO.getMail() != null && userDTO.getPhone() != null && userDTO.getCountry() != null
@@ -121,17 +127,18 @@ public class UserService {
     }
 
     private boolean validateEmail(String mail) {
-        String emailRegex = "^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,7}$";
-        Pattern pattern = Pattern.compile(emailRegex);
-        Matcher matcher = pattern.matcher(mail);
-        return matcher.matches();
+        return EMAIL.matcher(mail).matches();
     }
 
     private boolean validatePhone(String phone) {
-        String phoneRegex = "^(\\+\\d{1,3}[- ]?)?\\d{10}$";
-        Pattern pattern = Pattern.compile(phoneRegex);
-        Matcher matcher = pattern.matcher(phone);
-        return matcher.matches();
+        // Preserve ten-digit local numbers; international numbers allow grouped spaces/hyphens.
+        return phone.matches("[0-9]{10}")
+                || phone.matches("\\+[1-9][0-9]*(?:[ -][0-9]+)*")
+                && phone.replace(" ", "").replace("-", "").matches("\\+[1-9][0-9]{7,14}");
+    }
+
+    private void requireId(String id) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("User ID cannot be null or empty.");
     }
 
     private boolean validateCountry(String country) {

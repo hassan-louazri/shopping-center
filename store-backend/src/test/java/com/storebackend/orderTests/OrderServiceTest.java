@@ -57,6 +57,11 @@ class OrderServiceTest {
         verify(mongo, times(2)).updateFirst(any(Query.class), any(Update.class), eq(Product.class));
     }
 
+    @Test void rejectsNullDtoBeforeDatabaseAccess() {
+        assertThatThrownBy(() -> service.newOrder(null)).isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(users, products, orders, mongo);
+    }
+
     @ParameterizedTest @ValueSource(strings = {"missing-user", "null-products", "empty-products", "blank-id", "unsafe-id", "null-quantity", "zero", "negative"})
     void rejectsInvalidBasketsBeforeDatabaseWrites(String kind) {
         Map<String, Integer> basket = new HashMap<>(Map.of("a", 1));

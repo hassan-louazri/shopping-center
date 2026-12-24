@@ -126,7 +126,7 @@ public class ProductControllerTest {
                                     
         // Then
         response.andExpect(status().isBadRequest())
-                .andExpect(MockMvcResultMatchers.content().string("Invalid Request. Please Check DTO."));
+                .andExpect(jsonPath("$.status").value(400));
     }
 
     @Test
@@ -141,7 +141,7 @@ public class ProductControllerTest {
         );
         // Then
         response.andExpect(status().isInternalServerError())
-                .andExpect(MockMvcResultMatchers.content().string("An unexpected error occurred"));
+                .andExpect(jsonPath("$.detail").value("An unexpected error occurred"));
     }
 
     @Test
@@ -244,13 +244,13 @@ public class ProductControllerTest {
         String nonExistingProductId = "noProductid126";
         // Given
         given(productService.deleteProduct(nonExistingProductId))
-        .willThrow(new BadRequestException("Invalid Request. Product to delete not found\""));
+        .willThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Product not found"));
         
         // When
         ResultActions response = mockMvc.perform(MockMvcRequestBuilders.delete("/api/v1/products/{id}", nonExistingProductId));
 
         // Then
-        response.andExpect(status().isBadRequest());
+        response.andExpect(status().isNotFound());
     }
 
     private static String asJsonString(Object obj) throws Exception {
