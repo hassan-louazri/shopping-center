@@ -1,6 +1,8 @@
 # HTTP API
 
-Spring serves the API on a private origin. All results are JSON unless marked otherwise. Non-success responses use problem details with HTTP status, title, detail, type and instance. Never include credentials or customer data in logs or query strings.
+Spring serves the API on a private origin. Local development uses `http://127.0.0.1:8080`. Send JSON request bodies unless noted. A 204 response has no body. Application errors use problem details with HTTP status, title, detail, type and instance. Handle transport and proxy failures separately. Never put credentials or customer data into logs or query strings.
+
+For registration, first GET `/api/v1/shop`. Send the resulting `XSRF-TOKEN` cookie and its value in the `X-XSRF-TOKEN` header. For subsequent authenticated requests use `Authorization: Bearer <accessToken>`. HTTP Basic writes also need the CSRF challenge.
 
 ## Account
 
@@ -12,6 +14,9 @@ Spring serves the API on a private origin. All results are JSON unless marked ot
 | POST | `/token` | URL-encoded username (exact email) and password in the request body. Returns a five-minute accessToken. |
 | GET | `/api/v1/users/me` | Authenticated profile, with the immutable ID and role. |
 | PUT | `/api/v1/users/me/contact` | Owner. Name (120 characters), phone, optional address (500) and country. Can never assign a role, email or password. |
+| GET | `/api/v1/users` | Staff only. List profiles. |
+| GET, PUT, DELETE | `/api/v1/users/{id}` | Owner or staff. Full update needs a password and address. Update and deletion return 204. Order history blocks deletion. |
+| GET | `/api/v1/users/{id}/orders` | Owner or staff. History in pages of 20, newest first. |
 
 Use a 10-digit local number or an international number with a leading plus and 8 to 15 digits. Spaces and hyphens can separate international number groups. Passwords must have at least eight characters and fit within 72 UTF-8 bytes. See [authentication](../store-backend/AUTHENTICATION.md) for credential storage, CSRF and migration details.
 
@@ -38,7 +43,7 @@ Example edit request
 }
 ```
 
-Names are unique and at most 120 characters. Category and description are limited to 50 and 2000 characters. Use a local /images/ filename or an HTTPS photo URL. The price must be positive with up to two decimal places, at most 9,999,999.99. Stock is a non-negative integer. A 409 on an edit requires a reload before trying again.
+Names are unique and at most 120 characters. Category and description are limited to 50 and 2000 characters. Use a local `/images/` filename or a trusted HTTPS photo URL. The API accepts legacy HTTP references, which the storefront replaces with an illustration. The price must be positive with up to two decimal places, at most 9,999,999.99. Stock is a non-negative integer. A 409 on an edit requires a reload before trying again.
 
 ## Checkout and receipts
 
@@ -71,3 +76,15 @@ Staff use `GET /api/v1/orders?status=OPEN&page=0`. The open queue shows the olde
 ```
 
 Only completion accepts cash confirmation. It updates payment to PAID and records the time and operator ID in the same transaction. The operator ID stays private. Use CANCELLED before completion to void the payment and restore stock. A stale version or an illegal transition returns 409. Do not retry with an incremented version without reviewing the receipt.
+
+## Failure and health responses
+
+| Status | Client action |
+| --- | --- |
+| 400 | Correct the input, including money precision, contact details or quantity. |
+| 401 or 403 | Sign in again or check permissions and request origin. Never forward an invalid credential. |
+| 404 | Check the item, account or receipt ID. |
+| 409 | Refresh stock, prices and the current record version. Check order history before submitting another checkout. |
+| 500 or 503 | Check whether a write committed. Report recurring errors to the operator. |
+
+Spring exposes only minimal anonymous GET probes at `/actuator/health/liveness` and `/actuator/health/readiness`. The web origin exposes `GET /health` with plain text `Ready` or `Unavailable`. See [operations](OPERATIONS.md#checks-and-incident-handling).

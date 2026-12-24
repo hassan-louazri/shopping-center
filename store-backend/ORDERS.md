@@ -1,112 +1,38 @@
 # Orders and inventory
 
-Orders use database prices and a server-configured flat shipping charge:
+Use [checkout and fulfillment](../docs/API.md#checkout-and-receipts) for new clients. The [sale lifecycle](../docs/ARCHITECTURE.md#a-sale-from-click-to-cash) explains the buyer and staff workflows. This note covers the rules that must survive server changes.
 
-```sh
-export ORDER_SHIPPING_COST=1.25
+## Reservation and payment
+
+- A checkout is one MongoDB transaction. It validates the reviewed quote against the current catalog and configuration, writes the owning account, conditionally reserves each product and inserts the order. Every write rolls back on a rejected quote.
+- Product quantity means **available to sell**. Payment never reduces stock a second time. Cancellation increases stock once and preserves the order. Staff cannot remove a listing with an active reservation.
+- The order stores contact, handoff and product snapshots. Editing a product or profile leaves existing receipts alone. Confirmation of the full cash amount and completion are one versioned write. The private staff ID stays in MongoDB.
+- Product changes and order transitions check the submitted version. On 409, read the latest version and inspect the change. A stale stock count must never overwrite a reservation. For a product with no stored version, send a null version on the first edit or `version=legacy` on deletion.
+- Use one UUID v4 per reviewed checkout. The primary key is `co-` plus that UUID. On an uncertain 503, check the order first. An identical replay for the same buyer can retrieve the committed receipt. Never issue a new key just because a response timed out.
+
+## Storage
+
+[InventoryTransactionConfig](src/main/java/com/storebackend/config/InventoryTransactionConfig.java) uses primary snapshot reads and majority writes. The database must support transactions. Use a replica set with `replicaSet` in `SPRING_MONGODB_URI`. Standalone MongoDB cannot commit these changes. The readiness probe checks the server topology and writability. A successful probe does not prove permissions, so place and cancel a test order before opening a new environment.
+
+Both account deletion and checkout write the same user document. This prevents deletion from racing an order into existence without an owner. A stored order, including a cancellation, blocks account deletion. The `ordersPlaced` counter is a write guard. Use order records for reporting.
+
+MongoDB stores new monetary fields as Decimal128. Java uses BigDecimal and rejects values that would require fractional-cent rounding. Available stock is an integer. Reservations update it with conditional increments and a version bump in sorted product-ID order. The service checks both overselling and integer overflow on release. Total equals subtotal plus one flat delivery fee, or subtotal alone at pickup.
+
+## Original API clients and existing records
+
+The original `POST /api/v1/orders` accepts `{"user":"user-id","products":{"product-id":2}}` and returns 201. Owners can create their own orders. Administrators can create for other users. Each product must exist, and each quantity must be a positive integer. Product IDs cannot contain dots or begin with a dollar sign. The API calculates prices and the delivery fee. This path has no checkout UUID and no handoff or payment information. Use the checkout endpoint for a sale the shop can fulfill.
+
+An owner or administrator can replace an original placed basket via `PUT /api/v1/orders/{id}` by sending its user, replacement products and current version. This recalculates prices and adjusts stock by the difference. An order cannot be transferred. A checkout receipt cannot be replaced. `DELETE` cancels a placed order, returns 204 and is harmless on a previously cancelled order. Staff use a status change for later cancellation before payment.
+
+Older records without status are read-only. Their inventory was never reserved. Reconcile those records manually before considering a migration. Legacy numeric prices remain readable. Check existing product IDs, unique names, emails, prices and inventory against the [API limits](../docs/API.md) before rollout. No production migration runs automatically.
+
+## Verify
+
+From the root run `./scripts/check`. For a focused run in `store-backend` with Maven and a disposable replica set, use
+
+```bash
+ORDER_TEST_MONGODB_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' \
+  mvn -Dtest=OrderInventoryIntegrationTest test
 ```
 
-The default is `0.00`. Prices and charges must be nonnegative two-decimal money
-values (product prices must be positive). Prices, subtotals and shipping charges
-use `BigDecimal` and BSON Decimal128; totals that cannot be represented exactly
-are rejected rather than rounded. Order `total` is subtotal plus shipping.
-Client `subtotal`, `shippingCost` and `total` fields are ignored.
-
-## Requests and access
-
-`POST /api/v1/orders` accepts a user ID and a nonempty product-ID/quantity map:
-
-```json
-{"user":"user-id","products":{"product-id":2}}
-```
-
-The user and every product must exist. IDs must be nonblank, and product IDs
-cannot contain dots or start with `$`. Quantities must be positive JSON integers
-within the Java integer range; fractional quantities are rejected. Stock must
-cover the additional units reserved. Out-of-stock products may remain in the
-catalog with quantity zero.
-
-`GET /api/v1/orders/{id}`, `PUT /api/v1/orders/{id}` and
-`DELETE /api/v1/orders/{id}` require the owner with `USER` authority or an `ADMIN`.
-Creation for another user requires `ADMIN`. Ownership is also enforced in the
-order service, before any mutation. Product creation, editing and deletion
-require `ADMIN`. Anyone can browse the product list and individual products.
-
-`PUT` replaces the basket and recalculates every line at current database prices
-and the configured shipping charge. Include the order's current `version`:
-
-```json
-{"user":"user-id","products":{"product-id":3},"version":0}
-```
-
-An order cannot be transferred to another user. `DELETE` cancels it, retains the
-record with status `CANCELLED`, and restores stock exactly once. Repeated
-cancellation is harmless; cancelled orders cannot be replaced. Successful
-creation returns 201, replacement 200, and cancellation 204.
-
-Product `PUT` still sets the available stock count, but must include the current
-product `version` returned by GET. A stale version produces 409 and cannot reset
-stock consumed by checkout. For an old product with a missing version, send
-`null` (or omit it) once; its first mutation creates the version. Products reserved
-by `PLACED` orders cannot be deleted until those orders are cancelled.
-
-## Atomicity and deployment
-
-Order insertion/replacement/cancellation and every corresponding inventory change
-commit in one MongoDB transaction, with snapshot reads and majority writes.
-Inventory updates use conditional `$inc`, including a stock-range check and
-version increment. Order saves use optimistic versions. Product updates and
-deletion participate in transactions, so they conflict with concurrent checkout.
-There is no process-local lock or partial-update fallback.
-
-Configure a transaction-capable replica set (or supported sharded cluster),
-include `replicaSet` in `spring.mongodb.uri`, and provision the `users`,
-`products` and `orders` collections before use. Standalone MongoDB cannot support
-these multi-document mutations. See the [MongoDB transaction requirements](https://www.mongodb.com/docs/manual/data-modeling/enforce-consistency/transactions/).
-
-Invalid input returns 400; missing orders return 404; insufficient stock, stale
-versions, and confirmed transaction conflicts return 409. Database/transaction
-unavailability or an unknown commit outcome returns 503. The server does not
-automatically replay a whole transaction after an uncertain commit: check the
-existing orders before resubmitting a creation request. HTTP request idempotency
-keys are not part of this change.
-
-Legacy orders lack a status and never reserved inventory under the old code.
-They remain readable but cannot be replaced or cancelled. Do not mark them
-`PLACED` without separately reconciling their inventory; no migration is automated.
-Old numeric product/order prices remain readable, and new money writes use
-Decimal128. Authentication, RSA key configuration and user-management logic are
-unchanged.
-
-## Tests
-
-Use JDK 17. Unit/MVC tests run without MongoDB:
-
-```sh
-mvn -o -Dtest=OrderServiceTest,OrderSecurityTest,OrderControllerTest,ProductServiceTest,ProductControllerTest test
-```
-
-The real rollback/concurrency tests require an explicitly selected disposable
-replica set. They create and drop only a unique `order-inventory-test-<UUID>`
-database; they do not drop the database named in the connection URI:
-
-```sh
-export ORDER_TEST_MONGODB_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0'
-mvn -o -Dtest=OrderInventoryIntegrationTest test
-mvn -o clean verify
-```
-
-Without this variable, the integration class is skipped. In this environment,
-Mockito uses the existing Byte Buddy 1.14.10 startup agent, as described in
-[JWT_KEYS.md](JWT_KEYS.md), without changing project dependencies.
-
-Verification: **184 tests passed**, with no failures, errors or skipped tests;
-`clean verify` built the executable JAR. This includes **16 real-MongoDB tests**
-for rollback, decimal precision, stock overflow, concurrent checkout, competing
-replacements, repeated cancellation, and product edits/deletion racing with
-checkout. Packaged HTTP checks under the default profile with external RSA files
-also passed for creation, replacement, cancellation, pricing, ownership,
-inventory permissions, version conflicts and fractional-quantity rejection.
-The quantity regression loads the production MVC configuration so the actual
-message converters enforce the integer policy. Dependencies, authentication,
-RSA loading and user-management service logic were unchanged in this task.
+The integration class creates a UUID-named database, clears its own fixtures between tests and removes only that database afterward. It is skipped when `ORDER_TEST_MONGODB_URI` is absent. Do not point it at a customer cluster.

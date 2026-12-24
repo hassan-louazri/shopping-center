@@ -1,98 +1,33 @@
-# Database authentication and user management
+# Accounts and access
 
-Configure `spring.mongodb.uri` externally for the deployment database and
-provide the external RSA files described in [JWT_KEYS.md](JWT_KEYS.md).
-No demo accounts or default administrator credentials are installed.
+Register a synthetic user and follow the [local operator setup](../README.md#try-a-sale) to try the shop. There are no built-in accounts. Production needs an external [signing key pair](JWT_KEYS.md) and a separately verified administrator.
 
-`POST /token` is available in every profile. Its existing `username` parameter
-now accepts the user's exact email (`mail`); `password` is the raw password.
-HTTP Basic uses the same email/password pair. Both use MongoDB's `users`
-collection. Their principal is the immutable user ID, and new JWT subjects use
-that ID. The `accessToken` response, RS256 algorithm, issuer, scope format and
-five-minute lifetime are unchanged.
+## Identity
 
-## API policy
+`POST /token` takes URL-encoded `username` (the exact, case-sensitive email) and `password` in the request body. Its JSON response contains `accessToken`, an RS256 JWT issued by `Store_Hsina` with a five-minute lifetime. The subject is the immutable MongoDB user ID. The scope is `USER` for a customer and includes `ADMIN` for staff. HTTP Basic uses the same database account. Both methods reject unknown roles and legacy or invalid credentials.
 
-| Endpoint | Access |
+Spring uses BCrypt cost 12 for new passwords and stores the result in `passwordHash`. Passwords must be nonblank with at least eight characters and at most 72 UTF-8 bytes. Overlong passwords fail authentication. The response model excludes password, hash and internal counters. Registration always assigns USER. The API cannot set roles or replace account IDs.
+
+## Policy
+
+| Request | Access |
 | --- | --- |
-| `POST /api/v1/users` | Public registration; always creates `USER`. |
-| `GET /api/v1/users` | `ADMIN` only. |
-| `GET /api/v1/users/{id}` | Owner with `USER`, or `ADMIN`. |
-| `PUT /api/v1/users/{id}` | Owner with `USER`, or `ADMIN`; requires a valid full user request including a new password. |
-| `DELETE /api/v1/users/{id}` | Owner with `USER`, or `ADMIN`. |
-| `GET /api/v1/users/{id}/orders` | Owner with `USER`, or `ADMIN`. |
-| `GET /api/v1/orders/{id}` | Order owner with `USER`, or `ADMIN`; closes the alternate read path. |
-| `POST /api/v1/orders` | `USER` creating an order for their own ID, or `ADMIN`. |
+| POST `/api/v1/users` | Public with CSRF. Standard registration requires a full address. `?profile=basic` allows registration without one. |
+| GET `/api/v1/users/me` and PUT `/api/v1/users/me/contact` | Signed-in user. Contact changes leave the password, email and role intact. |
+| GET `/api/v1/users` | Staff only. |
+| GET or PUT `/api/v1/users/{id}` | Owner or staff. A full replacement requires a valid password, email, phone, name, country and address. |
+| DELETE `/api/v1/users/{id}` | Owner or staff. Account history blocks deletion. |
+| GET `/api/v1/users/{id}/orders` | Owner or staff. Page size 20. |
 
-Request fields remain `name`, `password`, `mail`, `phone`, `country`, `address`.
-User responses contain `id`, `name`, `mail`, `phone`, `country`, `address`, `role`;
-they never contain raw passwords or hashes. Submitted IDs, roles, authorities
-and hashes cannot override server-managed values. Updates preserve the existing
-ID and role. Changing an email does not change the authentication principal.
-Emails are case-sensitive, as in the existing repository query.
+For other endpoints see the [HTTP reference](../docs/API.md). The web app uses an HTTP-only SameSite=Lax session cookie. It sends the bearer token only to the private API. With no valid session, personal pages redirect to sign-in. The bag and saved items remain on that device. Do not share a browser profile between customers.
 
-Passwords must be nonblank, at least eight characters and at most 72 UTF-8 bytes.
-Creation and updates encode them with BCrypt cost 12 into `passwordHash`.
-Overlong login passwords are rejected rather than truncated. Only `USER` and
-`ADMIN` database roles are accepted; an administrator also has `USER` authority.
+Basic writes and anonymous registration require the `XSRF-TOKEN` cookie from `GET /api/v1/shop` and the matching `X-XSRF-TOKEN` header. Bearer requests and token issuance have a separate path. Browser forms post to the SvelteKit origin, which verifies the Origin header. Use HTTPS on the public site and private transport for Spring.
 
-Sessions remain stateless. Basic writes and anonymous registration require the
-`XSRF-TOKEN` cookie plus its value in the `X-XSRF-TOKEN` header. Obtain the cookie
-with a GET (an anonymous `GET /api/v1/users` returns 401 and still supplies it).
-Bearer requests and `POST /token` retain their existing CSRF exemption.
+## Existing data and staff access
 
-## Existing data and first administrator
+1. Check existing users for missing or duplicate email addresses. Startup creates the unique mail index. The database account needs permission to create indexes.
+2. Ignore old `password` values. They cannot authenticate, even if they resemble BCrypt. After independent identity verification, use a trusted administrative full update to set a new password. Never reuse plaintext values. No automated reset service or email verification is configured.
+3. Register the first production operator privately, verify ownership and explicitly promote that exact record through the privileged process in [operations](../docs/OPERATIONS.md#first-operator). Review staff access regularly.
+4. Role changes, password updates, account removal and browser logout leave existing signed tokens valid until expiry. To revoke them immediately rotate the signing pair across all instances. All users will need to sign in again.
 
-Legacy `password` fields are ignored, including values that happen to look like
-BCrypt hashes. Missing, plaintext or malformed `passwordHash` values fail login.
-There is no automatic conversion, fallback or password seeding. Existing users
-need an explicit password reset through a trusted administrator or a separately
-verified recovery process. An authenticated administrator's full user update
-stores a new hash and removes the legacy field when MongoDB replaces the record.
-Do not copy legacy password values into `passwordHash`.
-
-For the first administrator, register a new account, verify its ownership through
-your trusted deployment process, and explicitly set that account's `role` to
-`ADMIN` using privileged database access. No HTTP endpoint assigns roles. Never
-commit bootstrap credentials or password hashes.
-
-The unique `mail` index is created at startup. MongoDB must be reachable and the
-application database account must have index-creation permission. Resolve
-duplicate/missing emails in existing data before rollout; index conflicts fail
-startup rather than allowing ambiguous credentials. No data cleanup is automated.
-
-Existing JWTs remain valid until expiry; password changes, account deletion and
-database role changes do not revoke an already issued stateless token. Before
-deploying this principal change, expire existing tokens or rotate the external
-RSA pair to invalidate them immediately. In particular, old demo-account tokens
-must not be carried into the new deployment.
-
-Order replacement/cancellation, inventory permissions and transaction deployment
-requirements are described in [ORDERS.md](ORDERS.md). They use the same immutable
-principal and `USER`/`ADMIN` authorities described here.
-
-## Verification
-
-With JDK 17 and the existing dependencies:
-
-```sh
-mvn -o -Dtest=UserAuthenticationTest,UserServiceTest,UserControllerTest,JwtSecurityTest,DefaultSecurityTest,TestProfileSecurityTest,RsaKeyConfigurationTest test
-mvn -o clean verify
-```
-
-Tests exercise the real security chain and user service with mocked MongoDB
-repositories. They cover public registration, hashing, Basic/JWT parity, owner
-and administrator access, role/ID/hash injection, password exposure, duplicate
-credentials and legacy/malformed credentials. The context smoke test disables
-index creation so the unit suite does not require a running MongoDB instance.
-
-Verification results from the database-authentication refactor (before the order
-and inventory changes): **137 tests passed**, with no failures or errors, and
-`clean verify` produced the executable JAR. This environment used the existing
-Byte Buddy 1.14.10 startup agent for Mockito, as described in [JWT_KEYS.md](JWT_KEYS.md).
-The packaged application also passed HTTP checks against a disposable real
-MongoDB under the default profile with external RSA files: hashed persistence,
-unique-email enforcement, public registration, Basic/JWT authorization,
-ownership through both order URLs, credential-free responses, legacy-password
-rejection and an explicit administrator reset. No dependencies or RSA loader
-logic changed in this task. The JAR contains neither key files nor test security.
+For focused tests run `mvn -Dtest=UserAuthenticationTest,UserServiceTest,UserControllerTest,JwtSecurityTest,DefaultSecurityTest,TestProfileSecurityTest test` from this directory with Java 17 and Maven 3.9. Use `./scripts/check` from the root for end-to-end verification against a private replica set.
