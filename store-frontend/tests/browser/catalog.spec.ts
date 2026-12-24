@@ -120,3 +120,32 @@ test('repeating Save and Unsave in older tabs keeps the requested state', async 
   await page.goto('/saved');
   await expect(page.getByText('Find something you love')).toBeVisible();
 });
+
+test('overlapping additions from two tabs keep both products', async ({ page, context }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto('/product/10-tray'), other.goto('/product/02-dome')]);
+  // Start both submissions together while both tabs still show an empty bag.
+  await Promise.all([page, other].map(tab => tab.getByRole('button', { name: 'Add to bag' }).click()));
+  await Promise.all([page, other].map(tab => expect(tab).toHaveURL('/bag')));
+  await page.reload();
+  await expect(page.getByLabel('Quantity of Miro Walnut Tray')).toHaveText('1');
+  await expect(page.getByLabel('Quantity of Noma Table Lamp')).toHaveText('1');
+});
+
+test('overlapping saves from two tabs keep both products', async ({ page, context }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto('/product/10-tray'), other.goto('/product/02-dome')]);
+  await Promise.all([page, other].map(tab => tab.getByRole('button', { name: /^Save / }).click()));
+  await Promise.all([page, other].map(tab => expect(tab.getByRole('button', { name: /^Unsave / })).toBeVisible()));
+  await page.goto('/saved');
+  await expect(page.locator('article')).toHaveCount(2);
+});
+
+test('sequential shopping still works without Web Locks', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
+  await page.goto('/product/10-tray');
+  await page.getByRole('button', { name: 'Save Miro Walnut Tray', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Unsave Miro Walnut Tray' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add to bag' }).click();
+  await expect(page.getByLabel('Quantity of Miro Walnut Tray')).toHaveText('1');
+});

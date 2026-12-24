@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { shoppingForm } from '#lib/shopping.ts';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Minus from '@lucide/svelte/icons/minus';
   import Plus from '@lucide/svelte/icons/plus';
@@ -34,7 +34,7 @@
               {:else}
                 <p class="muted">{money(product.price, data.shop.currency)} each</p>
               {/if}
-              <form method="POST" action="?/changeBag" {@attach enhance()} class="inline">
+              <form method="POST" action="?/changeBag" {@attach shoppingForm} class="inline">
                 <input type="hidden" name="id" value={id} />
                 {#if product?.quantity}
                   <div class="stepper inline">
