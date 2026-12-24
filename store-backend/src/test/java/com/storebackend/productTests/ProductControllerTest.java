@@ -38,6 +38,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 public class ProductControllerTest {
 
+    @Test
+    void invalidDeleteVersionCannotBypassTheVersionCheck() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.delete("/api/v1/products/sample?version=invalid"))
+                .andExpect(status().isBadRequest());
+        org.mockito.Mockito.verify(productService, org.mockito.Mockito.never()).deleteProduct("sample");
+        mockMvc.perform(MockMvcRequestBuilders.delete("/api/v1/products/sample?version=12"))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(productService).deleteProduct("sample", 12L);
+    }
+
     @Autowired
     private MockMvc mockMvc;
 

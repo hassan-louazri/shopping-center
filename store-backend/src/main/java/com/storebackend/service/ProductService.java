@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.RoundingMode;
 import org.bson.types.Decimal128;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.net.URI;
 
@@ -103,9 +104,21 @@ public class ProductService {
 
     @Transactional
     public Boolean deleteProduct(String id) {
+        return removeProduct(id, false, null);
+    }
+
+    @Transactional
+    public Boolean deleteProduct(String id, Long version) {
+        return removeProduct(id, true, version);
+    }
+
+    private boolean removeProduct(String id, boolean checkVersion, Long version) {
         requireId(id);
         Product product = products.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        if (checkVersion && !Objects.equals(product.getVersion(), version)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Product changed; review before deleting");
+        }
         if (mongo.exists(Query.query(Criteria.where("status").in(Order.ACTIVE)
                 .and("products." + id).exists(true)), Order.class)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Product is reserved by an active order");

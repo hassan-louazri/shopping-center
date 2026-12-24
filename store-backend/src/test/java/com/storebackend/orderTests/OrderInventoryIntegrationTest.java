@@ -385,6 +385,17 @@ class OrderInventoryIntegrationTest {
         assertThat(mongo.findById("a", Product.class).getPrice()).isEqualByComparingTo("1.00");
     }
 
+    @Test void staleStaffTabCannotDeleteARepricedProduct() {
+        product("a", "2.00", 4);
+        var edit = new ProductDTO("Desk lamp", new BigDecimal("2.50"), "", 4);
+        edit.setVersion(0L);
+        inventory.updateProduct("a", edit);
+        assertConflict(() -> inventory.deleteProduct("a", 0L));
+        assertConflict(() -> inventory.deleteProduct("a", null));
+        assertThat(inventory.getProduct("a").getPrice()).isEqualByComparingTo("2.50");
+        assertThat(inventory.deleteProduct("a", 1L)).isTrue();
+    }
+
     @Test void reservedProductCannotBeDeletedUntilCancellation() {
         product("a", "1.00", 5);
         Order order = orders.newOrder(new OrderDTO("user", Map.of("a", 2)));

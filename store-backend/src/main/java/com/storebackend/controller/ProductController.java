@@ -52,8 +52,9 @@ public class ProductController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> deleteProduct(@PathVariable String id) {
-        productService.deleteProduct(id);
+    public ResponseEntity<Void> deleteProduct(@PathVariable String id, @RequestParam(required = false) String version) {
+        if (version == null) productService.deleteProduct(id);
+        else productService.deleteProduct(id, "legacy".equals(version) ? null : Long.valueOf(version));
         return ResponseEntity.noContent().build();
     }
 }

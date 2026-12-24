@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { createCustomer, createStaff } from './accounts.ts';
+
+test('staff manage a product while a shopper has it in the bag', async ({ page, browser, baseURL }) => {
+  const name = 'Oak box ' + crypto.randomUUID().slice(0, 8);
+  const context = await browser.newContext({ baseURL });
+  const staff = await context.newPage();
+  try {
+    await createStaff(staff);
+    await staff.getByRole('link', { name: 'Products' }).click();
+    await staff.getByRole('link', { name: 'Add product' }).click();
+    await staff.getByLabel('Product name').fill(name);
+    await staff.getByLabel('Category').fill('Storage');
+    await staff.getByLabel('Price (EUR)').fill('48.25');
+    await staff.getByLabel('Available stock').fill('2');
+    await staff.getByLabel('Description').fill('A lidded box for the hallway.');
+    await staff.getByLabel('Image URL').fill('http://example.test');
+    await staff.getByRole('button', { name: 'Create product' }).click();
+    await expect(staff.getByRole('alert')).toContainText('HTTPS');
+    await staff.getByLabel('Image URL').fill('/images/tray.webp');
+    await staff.getByRole('button', { name: 'Create product' }).click();
+    await expect(staff.getByText('Product saved.')).toBeVisible();
+    const edit = staff.url().split('?')[0];
+    const stale = await context.newPage();
+    await stale.goto(edit);
+    await createCustomer(page);
+    expect((await page.goto(edit))?.status()).toBe(403);
+    await page.goto('/shop?category=Storage');
+    await page.getByRole('button', { name: 'Add ' + name + ' to bag' }).click();
+    await expect(page.getByRole('complementary')).toContainText('€48.25');
+    await page.getByRole('link', { name: 'Checkout' }).click();
+    await page.getByRole('link', { name: /Studio pickup/ }).click();
+    await expect(page).toHaveURL(/method=PICKUP/);
+    await staff.getByLabel('Price (EUR)').fill('49');
+    await staff.getByRole('button', { name: 'Save changes' }).click();
+    await expect(staff.getByText('Product saved.')).toBeVisible();
+    await stale.getByLabel('Available stock').fill('10');
+    await stale.getByRole('button', { name: 'Save changes' }).click();
+    await expect(stale.getByRole('alert')).toContainText('Product changed');
+    await expect(stale.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await stale.getByText('Reload current values').click();
+    await expect(stale.getByLabel('Price (EUR)')).toHaveValue('49');
+    await page.getByRole('button', { name: 'Place order' }).click();
+    await expect(page.getByRole('alert')).toContainText('checkout changed');
+    await expect(page.getByRole('complementary')).toContainText('€49');
+    await staff.getByLabel('Available stock').fill('0');
+    await staff.getByRole('button', { name: 'Save changes' }).click();
+    await expect(staff.getByText('Product saved.')).toBeVisible();
+    await page.goto('/bag');
+    await expect(page.getByRole('button', { name: 'Checkout' })).toBeDisabled();
+    await staff.getByText('Remove product', { exact: true }).click();
+    await staff.getByRole('button', { name: 'Confirm removal' }).click();
+    await expect(staff.getByText('Product removed.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Unavailable piece', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Remove Unavailable piece' }).click();
+    await expect(page.getByText('Your bag is empty')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

@@ -30,6 +30,8 @@ On another OS, supply Java 17, Maven 3.9+, the MongoDB 8 server and Bash with `w
 
 No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. The bag remains on that browser when a session expires.
 
+Use **Shop desk → Products** to add stock, publish or edit products and mark pieces as featured. Typing a new category adds it to the shop filters. Zero stock keeps a sold-out listing visible. Removal needs confirmation and is blocked while any open order reserves the product. Reload a stale edit before retrying.
+
 ## Verify
 
 Stop the development processes first so the builds have exclusive use of the output directories.
