@@ -43,9 +43,11 @@ Supply secrets through the service manager or secret store. The example [Spring 
 | Node setting | Example value and behavior |
 | --- | --- |
 | `ORIGIN` | Exact public HTTPS origin, e.g. `https://shop.example.org`, with no path or trailing slash. See [SvelteKit’s Node adapter](https://svelte.dev/docs/kit/adapter-node). |
-| `HOST` and `PORT` | Set `127.0.0.1` and `3000` behind a local proxy. An unset adapter host can bind to all interfaces. |
+| `HOST` and `PORT` | An explicit bind address is required. Use `127.0.0.1` and `3000` behind a local proxy. |
 | `SHOP_API_URL` | The private Spring origin, e.g. `http://127.0.0.1:8080`. Use a protected network and HTTPS if crossing hosts. |
 | `BODY_SIZE_LIMIT` | `128K` is sufficient for current forms. The shop links to images and accepts no file uploads. |
+
+The packaged server checks `HOST`, `ORIGIN` and `SHOP_API_URL` [at startup](https://svelte.dev/docs/kit/hooks#init). Supply two distinct, canonical origins. HTTP is limited to `localhost`, `127.0.0.1` or `[::1]`. Use HTTPS elsewhere. Omit paths, embedded credentials, query strings, trailing slashes and default port suffixes.
 
 ## First operator
 

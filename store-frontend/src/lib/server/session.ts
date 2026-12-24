@@ -1,10 +1,10 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { destination, type Profile } from '#lib/account.ts';
 import { request } from './api.ts';
+import { isLoopback } from './origins.ts';
 
 export function cookieOptions(url: URL) {
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  return { httpOnly: true, secure: !loopback || url.protocol === 'https:', path: '/', sameSite: 'lax' as const };
+  return { httpOnly: true, secure: !isLoopback(url.hostname) || url.protocol === 'https:', path: '/', sameSite: 'lax' as const };
 }
 
 export async function signIn(event: RequestEvent, username: string, password: string) {
