@@ -39,10 +39,13 @@ export const load = (async event => {
   const lines = await items(event.cookies);
   if (!canOrder(lines)) redirect(303, '/bag');
   const method = event.url.searchParams.get('method') === 'PICKUP' ? 'PICKUP' : 'DELIVERY';
-  const countries = method === 'PICKUP' ? [] : await read<string[]>('shop/countries');
   // Re-read shop settings on entry even after a long-lived client navigation.
-  const shop = await read<Shop>('shop');
-  return { user, requestId, lines, countries, shop, offer: quote(lines, shop, method) };
+  const [shop, countries] = await Promise.all([read<Shop>('shop'), read<string[]>('shop/countries?delivery=true')]);
+  const country = countries.find(name => name.toLowerCase() === user.country?.toLowerCase());
+  const outsideArea = !!user.country && !country;
+  // Never pair an old address with a newly selected destination.
+  const buyer = { ...user, country: country ?? null, address: country ? user.address : null };
+  return { user: buyer, outsideArea, requestId, lines, countries, shop, offer: quote(lines, shop, method) };
 }) satisfies PageServerLoad;
 
 function accountConflict(): never {
@@ -71,7 +74,13 @@ export const actions = {
     if (result.status === 409) {
       return fail(409, { message: 'Stock or pricing changed. Review your bag and try again.', contact });
     }
-    if (result.status === 400) return fail(400, { message: 'Check the order and contact details.', contact });
+    if (result.status === 400) {
+      if (contact.country && !(await read<string[]>('shop/countries?delivery=true')).includes(contact.country)) {
+        return fail(400, { message: 'Choose a supported delivery address or select pickup.',
+          contact: { ...contact, country: null, address: null } });
+      }
+      return fail(400, { message: 'Check the order and contact details.', contact });
+    }
     if (!result.ok) error(503, 'Couldn’t confirm the order. Check My account before trying again.');
     const order: Order = await result.json();
     confirmed(event, order.id);

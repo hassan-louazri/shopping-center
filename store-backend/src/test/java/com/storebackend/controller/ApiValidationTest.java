@@ -1,5 +1,6 @@
 package com.storebackend.controller;
 
+import com.storebackend.config.DeliveryCountries;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 import com.mongodb.MongoException;
@@ -41,7 +42,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({UserController.class, ProductController.class, OrderController.class, AuthController.class})
-@Import({TestSecurityConfig.class, UserService.class, ProductService.class, OrderService.class})
+@Import({DeliveryCountries.class, TestSecurityConfig.class, UserService.class, ProductService.class, OrderService.class})
 class ApiValidationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;

@@ -41,6 +41,9 @@
         <p>{data.shop.pickup}. We’ll call to arrange collection.</p>
       {:else}
         <p>We’ll call to arrange delivery to this address.</p>
+        {#if data.outsideArea}
+          <p class="alert" role="status">Your saved address is outside our delivery area. Enter another address or choose pickup.</p>
+        {/if}
       {/if}
       <h2>Contact details</h2>
       {#key data.user.id + ':' + data.requestId}

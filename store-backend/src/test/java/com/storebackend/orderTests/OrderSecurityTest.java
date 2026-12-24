@@ -1,5 +1,6 @@
 package com.storebackend.orderTests;
 
+import com.storebackend.config.DeliveryCountries;
 import com.storebackend.config.RsaKeyConfiguration;
 import com.storebackend.controller.OrderController;
 import com.storebackend.controller.ProductController;
@@ -40,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {OrderController.class, ProductController.class}, properties = "rsa.generate-ephemeral-key=true")
 @ActiveProfiles("dev")
-@Import({SecurityConfig.class, RsaKeyConfiguration.class, OrderService.class})
+@Import({DeliveryCountries.class, SecurityConfig.class, RsaKeyConfiguration.class, OrderService.class})
 class OrderSecurityTest {
     private static final String HASH = new BCryptPasswordEncoder(12).encode("password123");
     @Autowired MockMvc mvc;

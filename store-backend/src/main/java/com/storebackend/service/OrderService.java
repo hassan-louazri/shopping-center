@@ -1,5 +1,6 @@
 package com.storebackend.service;
 
+import com.storebackend.config.DeliveryCountries;
 import com.storebackend.entities.Order;
 import com.storebackend.entities.Product;
 import com.storebackend.exceptions.BadRequestException;
@@ -43,17 +44,20 @@ public class OrderService {
     private final BigDecimal shippingCost;
     private final String currency;
     private final String pickup;
+    private final DeliveryCountries destinations;
 
     public OrderService(OrderRepository orders, ProductRepository products, UserRepository users,
                         MongoTemplate mongo, @Value("${orders.shipping-cost:0.00}") BigDecimal shippingCost,
                         @Value("${shop.currency:EUR}") String currency,
-                        @Value("${shop.pickup:Studio pickup by appointment}") String pickup) {
+                        @Value("${shop.pickup:Studio pickup by appointment}") String pickup,
+                        DeliveryCountries destinations) {
         this.orders = orders;
         this.products = products;
         this.users = users;
         this.mongo = mongo;
         this.currency = currency;
         this.pickup = pickup;
+        this.destinations = destinations;
         // Use the same ceiling as catalog prices so web quotes preserve cents.
         if (shippingCost.signum() < 0 || shippingCost.compareTo(new BigDecimal("9999999.99")) > 0
                 || shippingCost.stripTrailingZeros().scale() > 2) {
@@ -114,8 +118,11 @@ public class OrderService {
             if (userId.equals(order.getUser()) && input.matches(order)) return order;
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Checkout ID already used");
         }
-        recordOrder(userId);
         boolean collect = input.method() == Order.Method.PICKUP;
+        if (!collect && !destinations.includes(input.contact().country())) {
+            throw new BadRequestException("Delivery unavailable in this country");
+        }
+        recordOrder(userId);
         var basket = priceAndReserve(Map.of(), quantities);
         var order = new Order(id, userId, quantities, basket.subtotal(), collect ? BigDecimal.ZERO : shippingCost,
                 input.method(), currency, collect ? pickup : null, input.contact(), basket.lines());

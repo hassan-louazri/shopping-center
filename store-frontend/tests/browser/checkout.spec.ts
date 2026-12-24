@@ -145,3 +145,32 @@ test('switching accounts during pickup discards the previous delivery draft', as
   await expect(page.getByLabel('Delivery address')).toHaveValue('');
   await expect(page.getByLabel('Country')).toHaveValue('');
 });
+
+test('an unsupported profile address stays on file but cannot be used at checkout', async ({ page }) => {
+  await page.goto('/delivery');
+  await page.getByText('Where we deliver').click();
+  await expect(page.getByText('France, Japan, Morocco')).toBeVisible();
+  await createCustomer(page);
+  await page.getByLabel('Country').selectOption('Canada');
+  await page.getByLabel('Delivery address').fill('22 Sample Street, Toronto');
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByText('Contact details saved.')).toBeVisible();
+  await addItem(page, 'Miro Walnut Tray');
+  await page.goto('/checkout?method=PICKUP');
+  await page.getByRole('link', { name: /Home delivery/ }).click();
+  await expect(page.getByText(/outside our delivery area/)).toBeVisible();
+  const country = page.getByLabel('Country');
+  await expect(country.locator('option')).toHaveText(['Select a country', 'France', 'Japan', 'Morocco']);
+  await expect(country).toHaveValue('');
+  await expect(page.getByLabel('Delivery address')).toHaveValue('');
+
+  // The API must also enforce the restriction if a form is modified or stale.
+  await country.evaluate((select: HTMLSelectElement) => select.add(new Option('Canada', 'Canada')));
+  await country.selectOption('Canada');
+  await page.getByLabel('Delivery address').fill('22 Sample Street, Toronto');
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByRole('alert')).toContainText('supported delivery address');
+  await page.goto('/account');
+  await expect(page.getByLabel('Country')).toHaveValue('Canada');
+  await expect(page.getByText('You haven’t placed an order yet.')).toBeVisible();
+});
