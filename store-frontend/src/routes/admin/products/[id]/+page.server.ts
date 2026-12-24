@@ -4,7 +4,7 @@ import { validId } from '#lib/bag.ts';
 import { productError, productFields } from '#lib/inventory.ts';
 import type { Product } from '#lib/catalog.ts';
 import { read } from '#lib/server/api.ts';
-import { authenticated } from '#lib/server/session.ts';
+import { authenticated, checkAccount } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ params, url }) => {
@@ -18,6 +18,8 @@ export const actions = {
     const { id } = event.params;
     if (!validId(id)) error(404, 'Product not found.');
     const form = await event.request.formData();
+    const conflict = await checkAccount(event, form);
+    if (conflict) return conflict;
     const values = productFields(form);
     const message = productError(values);
     const version = field(form, 'version');
@@ -42,6 +44,8 @@ export const actions = {
     const { id } = event.params;
     if (id === 'new' || !validId(id)) error(404, 'Product not found.');
     const form = await event.request.formData();
+    const conflict = await checkAccount(event, form);
+    if (conflict) return conflict;
     const version = field(form, 'version');
     if (field(form, 'confirm') !== 'yes' || !/^(legacy|\d+)$/.test(version)) {
       return fail(400, { message: 'Confirm removal after reviewing the current product.' });

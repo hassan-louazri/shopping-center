@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { contactError, contactFields } from '#lib/account.ts';
 import { read } from '#lib/server/api.ts';
-import { authenticated, profile } from '#lib/server/session.ts';
+import { authenticated, checkAccount, profile } from '#lib/server/session.ts';
 import { orderList } from '#lib/server/orders.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,7 +15,10 @@ export const load = (async event => {
 
 export const actions = {
   contact: async event => {
-    const contact = contactFields(await event.request.formData());
+    const form = await event.request.formData();
+    const conflict = await checkAccount(event, form);
+    if (conflict) return conflict;
+    const contact = contactFields(form);
     const message = contactError(contact);
     if (message) return fail(400, { message, contact });
     const result = await authenticated(event, 'users/me/contact', { method: 'PUT', body: JSON.stringify(contact) });

@@ -14,6 +14,7 @@
 <div class="actions stack">
   {#if order.status && ['PLACED', 'PREPARING', 'READY'].includes(order.status)}
     <form method="POST" class="stack">
+      <input type="hidden" name="account" value={data.operatorId} />
       <input type="hidden" name="version" value={order.version} />
       {#if !order.method}
         <p class="muted">This earlier order has no handoff details. Review it directly with the customer before cancelling.</p>
@@ -32,6 +33,7 @@
     <details>
       <summary class="underline">Cancel order</summary>
       <form method="POST" class="stack">
+        <input type="hidden" name="account" value={data.operatorId} />
         <p>Release all reserved stock and void the cash payment. This cannot be undone.</p>
         <input type="hidden" name="version" value={order.version} />
         <input type="hidden" name="status" value="CANCELLED" />

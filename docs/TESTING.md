@@ -40,7 +40,7 @@ Maven alone skips the database suite without `ORDER_TEST_MONGODB_URI`. See [tran
 
 1. Follow [Try a sale](../README.md#try-a-sale) in two browser profiles. Verify a non-staff user cannot see the desk. Check that a paid order leaves the open queue and remains in both histories.
 2. Add a test product with stock one. Reserve it for pickup. Verify staff see zero available units and cannot delete the product. Cancel before cash collection and confirm one unit returns.
-3. Try a changed price from another tab and a stale stock update. Verify that confirmation requires a fresh review. Check profile changes and invalid sign-in, including the five-minute session timeout.
+3. Change a price from another tab and try a stale stock update. Verify that confirmation requires a fresh review. Check the five-minute session timeout and change accounts in another tab. A stale profile or checkout must discard the previous buyer’s data. Remove staff privileges and verify the next authenticated request returns to sign-in.
 4. Test the small-screen menu, search and checkout by keyboard. Check zoom, reduced motion, visible focus, form errors and the print preview. Include assistive technology and other supported browsers in a live pilot review. The automated suite checks only Chromium.
 5. Review printed receipts as customer data. Check the payment time against your cash log. Simulate downtime and follow the [recovery procedure](OPERATIONS.md#backup-and-recovery) in staging.
 

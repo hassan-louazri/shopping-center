@@ -19,6 +19,7 @@
       <details>
         <summary class="underline">Cancel order</summary>
         <form class="stack" method="POST" action="?/cancel">
+          <input type="hidden" name="account" value={data.order.user} />
           <p>This will cancel your whole order and release all reserved pieces.</p>
           <button class="button outline" name="confirm" value="yes">Confirm cancellation</button>
         </form>
