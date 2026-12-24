@@ -82,6 +82,45 @@ class UserAuthenticationTest {
     }
 
     @Test
+    void registrationWithBasicProfileNeedsNoDeliveryAddressAndCannotSetARole() throws Exception {
+        var body = input("pickup@example.com", PASSWORD).put("role", "ADMIN");
+        body.remove("country");
+        body.remove("address");
+        mvc.perform(post("/api/v1/users?profile=basic").contentType("application/json").content(body.toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/users?profile=basic").with(csrf())
+                        .contentType("application/json").content(body.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("USER"))
+                .andExpect(jsonPath("$.address").doesNotExist()).andExpect(jsonPath("$.country").doesNotExist());
+        body.put("phone", "bad");
+        mvc.perform(post("/api/v1/users?profile=basic").with(csrf())
+                        .contentType("application/json").content(body.toString()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void currentUserComesFromTheAuthenticatedSubject() throws Exception {
+        mvc.perform(get("/api/v1/users/me")).andExpect(status().isUnauthorized());
+        String response = mvc.perform(get("/api/v1/users/me").header("Authorization", authorization("jwt", alice)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value("alice-id"))
+                .andReturn().getResponse().getContentAsString();
+        assertNoCredentials(response);
+    }
+
+    @Test
+    void contactEditsLeaveLoginAndRoleAlone() throws Exception {
+        var body = input("different@example.com", "new-password").put("country", "Japan")
+                .put("role", "ADMIN").put("address", "Tokyo");
+        mvc.perform(put("/api/v1/users/me/contact").header("Authorization", authorization("jwt", alice))
+                        .contentType("application/json").content(body.toString()))
+                .andExpect(status().isNoContent());
+        assertThat(alice.getAddress()).isEqualTo("Tokyo");
+        assertThat(alice.getMail()).isEqualTo("alice@example.com");
+        assertThat(alice.getRole()).isEqualTo("USER");
+        assertThat(alice.getPasswordHash()).isEqualTo(HASH);
+    }
+
+    @Test
     void publicRegistrationHashesPasswordAndCannotAssignPrivilegesOrIdentity() throws Exception {
         ObjectNode body = input("new@example.com", PASSWORD);
         body.put("id", "admin-id").put("role", "ADMIN").put("passwordHash", "attacker");

@@ -2,6 +2,19 @@
 
 Spring serves the API on a private origin. All results are JSON unless marked otherwise. Non-success responses use problem details with HTTP status, title, detail, type and instance. Never include credentials or customer data in logs or query strings.
 
+## Account
+
+| Method | Path | Access and meaning |
+| --- | --- | --- |
+| GET | `/api/v1/shop/countries` | Public. Supported delivery country names in English, including UK and USA aliases. |
+| POST | `/api/v1/users?profile=basic` | Anonymous with CSRF protection. Requires name, phone, mail and password. Both address and country may be omitted. |
+| POST | `/api/v1/users` | The original registration contract also requires country and address. |
+| POST | `/token` | URL-encoded username (exact email) and password in the request body. Returns a five-minute accessToken. |
+| GET | `/api/v1/users/me` | Authenticated profile, with the immutable ID and role. |
+| PUT | `/api/v1/users/me/contact` | Owner. Name (120 characters), phone, optional address (500) and country. Can never assign a role, email or password. |
+
+Use a 10-digit local number or an international number with a leading plus and 8 to 15 digits. Spaces and hyphens can separate international number groups. Passwords must have at least eight characters and fit within 72 UTF-8 bytes. See [authentication](../store-backend/AUTHENTICATION.md) for credential storage, CSRF and migration details.
+
 ## Catalog
 
 | Method | Path | Access and meaning |
