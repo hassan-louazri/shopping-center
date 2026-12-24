@@ -28,21 +28,24 @@
     <div class="stack">
       <h2>How will you receive your order?</h2>
       <nav class="pair" aria-label="Delivery method">
-        <a href="/checkout" data-sveltekit-noscroll aria-current={!pickup ? 'page' : undefined}>
+        <a href="/checkout" data-sveltekit-reset="false" aria-current={!pickup ? 'page' : undefined}>
           <Truck /> Home delivery
           <small>{data.shop.shipping ? money(data.shop.shipping, currency) : 'Free'}</small>
         </a>
-        <a href="/checkout?method=PICKUP" data-sveltekit-noscroll aria-current={pickup ? 'page' : undefined}>
+        <a href="/checkout?method=PICKUP" data-sveltekit-reset="false" aria-current={pickup ? 'page' : undefined}>
           <Store /> Studio pickup <small>Free</small>
         </a>
       </nav>
+      <noscript>Changing methods reloads your contact details. Check the address before placing your order.</noscript>
       {#if pickup}
         <p>{data.shop.pickup}. We’ll call to arrange collection.</p>
       {:else}
         <p>We’ll call to arrange delivery to this address.</p>
       {/if}
       <h2>Contact details</h2>
-      <ContactFields countries={data.countries} contact={form?.contact ?? data.user} delivery={!pickup} required />
+      {#key data.user.id + ':' + data.requestId}
+        <ContactFields countries={data.countries} contact={form?.contact ?? data.user} delivery={!pickup} required />
+      {/key}
       <p class="muted">Changes here apply to this order only.</p>
     </div>
     <aside class="panel stack">
