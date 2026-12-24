@@ -1,6 +1,54 @@
 import { expect, test } from '@playwright/test';
 import { createCustomer, createStaff } from './accounts.ts';
 
+test('a buyer without JavaScript reserves the last unit of a new product until staff cancel', async ({ page, browser, baseURL }) => {
+  const name = 'Apron ' + crypto.randomUUID().slice(0, 8);
+  await createStaff(page);
+  await page.goto('/admin/products/new');
+  await page.getByLabel('Product name').fill(name);
+  await page.getByLabel('Category').fill('Kitchen');
+  await page.getByLabel('Price (EUR)').fill('16.20');
+  await page.getByLabel('Available stock').fill('1');
+  await page.getByRole('button', { name: 'Create product' }).click();
+  await expect(page.getByText('Product saved.')).toBeVisible();
+  const edit = page.url().split('?')[0];
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 740 } });
+  try {
+    const buyer = await context.newPage();
+    await createCustomer(buyer);
+    await buyer.getByRole('link', { name: 'Browse the collection' }).click();
+    await buyer.getByLabel('Search products').fill(name);
+    await buyer.getByRole('button', { name: 'Apply' }).click();
+    await buyer.getByRole('button', { name: 'Add ' + name + ' to bag' }).click();
+    await buyer.getByRole('link', { name: 'Checkout' }).click();
+    await buyer.getByRole('link', { name: /Studio pickup/ }).click();
+    await buyer.getByRole('button', { name: 'Place order' }).click();
+    await expect(buyer.getByText('€16.20 due in cash at pickup.')).toBeVisible();
+    const receipt = new URL(buyer.url()).pathname;
+    await page.goto(edit);
+    await expect(page.getByLabel('Available stock')).toHaveValue('0');
+    await page.getByText('Remove product', { exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm removal' }).click();
+    await expect(page.getByRole('alert')).toContainText('reserved by an open order');
+    await page.goto('/admin' + receipt);
+    await page.getByRole('button', { name: 'Start preparing' }).click();
+    await page.getByRole('button', { name: 'Mark ready' }).click();
+    await page.getByText('Cancel order').click();
+    await page.getByRole('button', { name: 'Confirm cancellation' }).click();
+    await expect(page.getByRole('heading', { name: 'Cancelled' })).toBeVisible();
+    await page.goto(edit);
+    await expect(page.getByLabel('Available stock')).toHaveValue('1');
+    await page.getByText('Remove product', { exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm removal' }).click();
+    await expect(page.getByText('Product removed.')).toBeVisible();
+    await buyer.reload();
+    await expect(buyer.getByText(name)).toBeVisible();
+    await expect(buyer.getByText('No payment due.')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 test('staff manage a product while a shopper has it in the bag', async ({ page, browser, baseURL }) => {
   const name = 'Oak box ' + crypto.randomUUID().slice(0, 8);
   const context = await browser.newContext({ baseURL });
