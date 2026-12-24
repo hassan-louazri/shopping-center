@@ -1,0 +1,63 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createCustomer } from './accounts.ts';
+
+async function addItem(page: Page, name: string) {
+  await page.goto('/shop');
+  await page.getByRole('button', { name: 'Add ' + name + ' to bag' }).click();
+  await expect(page).toHaveURL('/bag');
+}
+
+test('a guest can register with a full bag, pay on delivery and cancel before preparation', async ({ page }) => {
+  await addItem(page, 'Sora Lounge Chair');
+  await addItem(page, 'Lino Stripe Cushion');
+  await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+  await expect(page).toHaveURL(/sign-in\?next=/);
+  await page.getByRole('link', { name: 'Create account' }).click();
+  await page.getByLabel('Full name').fill('Mira Grant');
+  await page.getByLabel('Phone number').fill('0123456789');
+  await page.getByLabel('Email address').fill(crypto.randomUUID() + '@example.test');
+  await page.getByLabel('Password').fill(crypto.randomUUID());
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page).toHaveURL('/checkout');
+  await expect(page.getByRole('complementary')).toContainText('€699');
+  await page.getByLabel('Country').selectOption('Morocco');
+  await page.getByLabel('Delivery address').fill('14 Example St, Rabat');
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByText(/Order received/)).toBeVisible();
+  await expect(page.getByText('€699 due in cash on delivery.')).toBeVisible();
+  await expect(page.getByText('14 Example St, Rabat, Morocco')).toBeVisible();
+  await expect(page.getByLabel('Shopping bag, 0')).toBeVisible();
+  await page.getByRole('link', { name: 'View all orders' }).click();
+  await page.getByRole('link', { name: /Home delivery/ }).click();
+  await page.getByText('Cancel order').click();
+  await page.getByRole('button', { name: 'Confirm cancellation' }).click();
+  await expect(page.getByRole('heading', { name: 'Cancelled' })).toBeVisible();
+  await expect(page.getByText('No payment due.')).toBeVisible();
+});
+
+test('pickup, stale quote rejection and recovery after a lost response', async ({ page, context }) => {
+  await createCustomer(page);
+  await addItem(page, 'Miro Walnut Tray');
+  await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+  await page.getByRole('link', { name: /Studio pickup/ }).click();
+  await expect(page).toHaveURL(/method=PICKUP/);
+  await expect(page.getByLabel('Delivery address')).toHaveCount(0);
+  await expect(page.getByRole('complementary')).toContainText('€65');
+  const cookies = (await context.cookies()).filter(cookie => ['bag', 'checkout'].includes(cookie.name));
+  await page.locator('input[name=offer]').evaluate((input: HTMLInputElement) => {
+    const quote = JSON.parse(input.value);
+    quote.items['10-tray'].price = 50;
+    input.value = JSON.stringify(quote);
+  });
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByRole('alert')).toContainText('checkout changed');
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByText('€65 due in cash at pickup.')).toBeVisible();
+  const url = page.url();
+  // Restore pre-submit cookies to simulate the server committing and the response being lost.
+  await context.addCookies(cookies);
+  await page.goto('/checkout');
+  await expect(page).toHaveURL(url);
+  await page.goto('/account');
+  await expect(page.getByRole('link', { name: /Studio pickup/ })).toHaveCount(1);
+});
