@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -182,49 +183,44 @@ public class UserControllerTest {
         response.andExpect(status().isBadRequest());
     }
 
-    // @Test
-    // void updateUserInvalidArgument() throws Exception {
-    //             // Given
-    //             String userId = null;
-    //             // invalid dto or user not found
-    //             UserDTO validUserDto = new UserDTO("testName",
-    //                                             "password123",
-    //                                             "wrongemail@com",
-    //                                             "0588212502",
-    //                                             "USA",
-    //                                             "15 Random street, State, 52022"
-    //                                             );
-    //             // When
-    //             ResultActions response = mockMvc.perform(MockMvcRequestBuilders.put(apiUrl + "/{id}", userId)
-    //                                             .contentType(MediaType.APPLICATION_JSON)
-    //                                             .content(asJsonString(validUserDto)));
-    //             // Then
-    //             response.andExpect(status().isBadRequest());                
-    // }
-
     @Test
-    void deleteUserSuccess() {
-
+    void deleteUserSuccess() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.delete(apiUrl + "/user"))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        org.mockito.Mockito.verify(userService).deleteUser("user");
     }
 
     @Test
-    void deleteUserIllegalArgument() {
-
+    void deleteUserIllegalArgument() throws Exception {
+        given(userService.deleteUser("invalid")).willThrow(IllegalArgumentException.class);
+        mockMvc.perform(MockMvcRequestBuilders.delete(apiUrl + "/invalid"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
     }
 
     @Test
-    void deleteUserNotFound() {
-
+    void deleteUserNotFound() throws Exception {
+        given(userService.deleteUser("missing")).willThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND, "User not found"));
+        mockMvc.perform(MockMvcRequestBuilders.delete(apiUrl + "/missing")).andExpect(status().isNotFound());
     }
 
     @Test
-    void getAllUsers() {
-
+    void getAllUsers() throws Exception {
+        User customer = new User();
+        customer.setId("owner");
+        customer.setPasswordHash("sensitive");
+        given(userService.getAllUsers()).willReturn(List.of(customer));
+        mockMvc.perform(MockMvcRequestBuilders.get(apiUrl)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("owner"))
+                .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
     }
 
     @Test
-    void getUserOrders() {
-        
+    void getUserOrders() throws Exception {
+        given(userService.getUserOrders("owner")).willReturn(List.of());
+        mockMvc.perform(MockMvcRequestBuilders.get(apiUrl + "/owner/orders"))
+                .andExpect(status().isOk()).andExpect(content().json("[]"));
+        org.mockito.Mockito.verify(userService).getUserOrders("owner");
     }
 
     private static String asJsonString(Object obj) throws Exception {

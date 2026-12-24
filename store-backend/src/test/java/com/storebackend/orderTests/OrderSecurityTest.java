@@ -65,6 +65,18 @@ class OrderSecurityTest {
         when(orders.findById("other-order")).thenReturn(Optional.of(order));
     }
 
+    @Test void shoppersCanBrowseWithoutSigningInButCannotChangeInventory() throws Exception {
+        Product item = new Product("demo", "Lamp", BigDecimal.TEN, "", 2);
+        when(inventory.getProducts()).thenReturn(java.util.List.of(item));
+        when(inventory.getProduct("demo")).thenReturn(item);
+        mvc.perform(get("/api/v1/products")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Lamp"));
+        mvc.perform(get("/api/v1/products/demo")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(10));
+        mvc.perform(delete("/api/v1/products/demo").with(csrf())).andExpect(status().isUnauthorized());
+        verify(inventory, never()).deleteProduct(any());
+    }
+
     @Test void anonymousOrderReadsAndMutationsAreDenied() throws Exception {
         mvc.perform(get("/api/v1/orders/other-order")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/orders").with(csrf()).contentType("application/json").content(basket("owner")))
