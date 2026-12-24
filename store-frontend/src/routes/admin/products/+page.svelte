@@ -60,8 +60,8 @@
     form { grid-template-columns: 1fr auto; gap: 12px; }
     form input { grid-column: 1 / -1; }
     .item { grid-template-columns: 54px 1fr 20px; gap: 2px 14px; font-size: .92rem; }
-    .photo, .item :global(svg) { grid-row: 1 / 4; }
-    .item :global(svg) { grid-column: 3; }
+    .photo, .item :global(> svg) { grid-row: 1 / 4; }
+    .item :global(> svg) { grid-column: 3; }
     .item span { grid-column: 2; }
   }
 </style>
