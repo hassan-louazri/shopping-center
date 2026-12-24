@@ -78,3 +78,33 @@ test('pickup, stale quote rejection and recovery after a lost response', async (
   await page.goto('/account');
   await expect(page.getByRole('link', { name: /Studio pickup/ })).toHaveCount(1);
 });
+
+test('a lost confirmation survives sign-out without exposing the receipt to another customer', async ({ page, context }) => {
+  const { email, password } = await createCustomer(page);
+  await addItem(page, 'Miro Walnut Tray');
+  await page.goto('/checkout?method=PICKUP');
+  const pending = (await context.cookies()).filter(c => ['bag', 'checkout'].includes(c.name));
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByText(/Order received/)).toBeVisible();
+  const receipt = page.url();
+
+  // Simulate a lost response by retaining the cookies from before submission.
+  await context.addCookies(pending);
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/');
+  await createCustomer(page);
+  await page.goto('/checkout');
+  await expect(page.getByText(/sign back in with the original account/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Place order' })).toHaveCount(0);
+  expect(await page.content()).not.toContain(email);
+
+  await page.goto('/sign-in');
+  await login(page, email, password);
+  await expect(page).toHaveURL('/account');
+  await page.goto('/checkout');
+  await expect(page).toHaveURL(receipt);
+  await expect(page.getByLabel('Shopping bag, 0')).toBeVisible();
+  await page.goto('/account');
+  await expect(page.getByRole('link', { name: /Studio pickup/ })).toHaveCount(1);
+});
