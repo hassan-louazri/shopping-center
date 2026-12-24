@@ -24,7 +24,7 @@ Use a 10-digit local number or an international number with a leading plus and 8
 | GET | `/api/v1/products/{id}` | Public. One product, including its available quantity and version. |
 | POST | `/api/v1/products` | Administrator. Creates a product and returns it. |
 | PUT | `/api/v1/products/{id}` | Administrator. Replaces fields at the supplied version. Returns 204. |
-| DELETE | `/api/v1/products/{id}` | Administrator. Returns 204. Active orders block deletion. |
+| DELETE | `/api/v1/products/{id}?version=2` | Administrator. Returns 204. Active orders and stale versions block deletion. Use `legacy` for a missing version. Omitting the parameter retains the original API behavior. |
 
 List parameters are `q` (literal case-insensitive search of name, category and description), `category` (exact), `available` (boolean), `sort` (featured, low, high or name), `page` (0–10000) and `size` (1–100, default 24). Ties sort by ID. A successful empty list is distinct from a database error.
 
