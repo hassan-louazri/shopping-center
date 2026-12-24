@@ -38,14 +38,14 @@
                 <input type="hidden" name="id" value={id} />
                 {#if product?.quantity}
                   <div class="stepper inline">
-                    <button class="icon" name="quantity" value={Math.min(quantity - 1, product.quantity)}
+                    <button class="icon" name="intent" value="decrease"
                       disabled={quantity < 2} aria-label={'Decrease ' + name}><Minus /></button>
                     <output aria-label={'Quantity of ' + name}>{quantity}</output>
-                    <button class="icon" name="quantity" value={quantity + 1}
+                    <button class="icon" name="intent" value="increase"
                       disabled={quantity >= Math.min(product.quantity, MAX_QUANTITY)} aria-label={'Increase ' + name}><Plus /></button>
                   </div>
                 {/if}
-                <button class="underline" name="quantity" value="0" aria-label={'Remove ' + name}>Remove</button>
+                <button class="underline" name="intent" value="remove" aria-label={'Remove ' + name}>Remove</button>
               </form>
             </div>
           </article>
