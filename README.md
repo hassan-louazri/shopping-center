@@ -52,4 +52,4 @@ This runs type, unit, database, packaging, browser, outage and restore checks. T
 
 ## Developer guides
 
-[Delivery status](docs/ROADMAP.md) · [Architecture](docs/ARCHITECTURE.md) · [Platform decision](docs/decisions/001-platform.md) · [HTTP API](docs/API.md) · [Web development](store-frontend/README.md) · [Operations and recovery](docs/OPERATIONS.md)
+[Delivery status](docs/ROADMAP.md) · [Engineering handoff and commit history](docs/HANDOFF.md) · [Architecture](docs/ARCHITECTURE.md) · [Platform decision](docs/decisions/001-platform.md) · [HTTP API](docs/API.md) · [Web development](store-frontend/README.md) · [Operations and recovery](docs/OPERATIONS.md)
