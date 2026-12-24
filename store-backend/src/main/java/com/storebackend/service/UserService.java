@@ -14,7 +14,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -104,26 +106,24 @@ public class UserService {
         }
     }
 
+    @Transactional
     public Boolean deleteUser(String id) {
         requireId(id);
         Optional<User> exists = userRepository.findById(id);
         if(exists.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
-        
+        if (orderRepository.existsByUser(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Account has order history");
+        }
+
         userRepository.deleteById(id);
         return true;
     }
 
-    public List<Order> getUserOrders(String userId) {
+    public Page<Order> getUserOrders(String userId, int page) {
         requireId(userId);
+        if (page < 0 || page > 10000) throw new BadRequestException("Invalid history page");
         if (!userRepository.existsById(userId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
-
-        List<Order> allOrders = orderRepository.findAll();
-        List<Order> userOrders = new ArrayList<Order>();
-
-        for(Order order: allOrders) {
-            if(order.getUser() != null && order.getUser().equals(userId)) userOrders.add(order);
-        }
-        return userOrders;
+        return orderRepository.findByUser(userId, PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt", "_id")));
     }
 
     private boolean validUser(UserDTO userDTO, boolean addressRequired) {

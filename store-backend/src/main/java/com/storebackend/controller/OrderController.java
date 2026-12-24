@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 
 import com.storebackend.models.OrderDTO;
+import com.storebackend.models.Checkout;
+import com.storebackend.entities.Order;
+import org.springframework.security.core.Authentication;
 import com.storebackend.service.OrderService;
 
 @RestController
@@ -32,6 +35,12 @@ public class OrderController {
     @PostAuthorize("!returnObject.statusCode.is2xxSuccessful() or hasAuthority('ADMIN') or (hasAuthority('USER') and returnObject.body.user == authentication.name)")
     public ResponseEntity<?> getOrder(@PathVariable String id) {
         return ResponseEntity.ok(orderService.getOrder(id));
+    }
+
+    @PostMapping("/checkout")
+    @PreAuthorize("hasAuthority('USER')")
+    public ResponseEntity<Order> checkout(@RequestBody Checkout input, Authentication authentication) {
+        return ResponseEntity.ok(orderService.checkout(authentication.getName(), input));
     }
 
     @PostMapping

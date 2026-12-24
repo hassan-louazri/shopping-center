@@ -63,9 +63,9 @@ public class UserController {
 
     @GetMapping("/{id}/orders")
     @PreAuthorize("hasAuthority('ADMIN') or (hasAuthority('USER') and #id == authentication.name)")
-    public ResponseEntity<List<Order>> getUserOrders(@PathVariable String id) {
-        List<Order> userOrders = userService.getUserOrders(id);
-        return ResponseEntity.ok(userOrders);
+    public ResponseEntity<List<Order>> getUserOrders(@PathVariable String id, @RequestParam(defaultValue = "0") int page) {
+        var result = userService.getUserOrders(id, page);
+        return ResponseEntity.ok().header("X-Total-Count", String.valueOf(result.getTotalElements())).body(result.getContent());
     }
 
     @PutMapping("/{id}")

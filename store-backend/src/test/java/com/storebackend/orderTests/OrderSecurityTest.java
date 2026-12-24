@@ -165,7 +165,7 @@ class OrderSecurityTest {
     }
 
     @Test void clientAmountsAreIgnoredAndServerTotalsAreReturned() throws Exception {
-        when(users.existsById("owner")).thenReturn(true);
+        when(users.recordOrder("owner")).thenReturn(1L);
         when(products.findById("a")).thenReturn(Optional.of(new Product("Item", new BigDecimal("0.10"), "", 2)));
         when(mongo.updateFirst(any(), any(), eq(Product.class)))
                 .thenReturn(com.mongodb.client.result.UpdateResult.acknowledged(1, 1L, null));
@@ -174,6 +174,28 @@ class OrderSecurityTest {
                         .contentType("application/json").content("{\"user\":\"owner\",\"products\":{\"a\":2},\"subtotal\":-999,\"shippingCost\":-99,\"total\":0}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.subtotal").value(0.20))
                 .andExpect(jsonPath("$.shippingCost").value(0)).andExpect(jsonPath("$.total").value(0.20));
+    }
+
+    @Test void checkoutUsesTheAuthenticatedUserAndIgnoresInjectedPaymentAndStatus() throws Exception {
+        String body = """
+                {"requestId":"11111111-1111-4111-8111-111111111111","user":"other","method":"PICKUP",
+                 "contact":{"name":"Client","phone":"0123456789"},"shippingCost":0,"currency":"EUR",
+                 "pickup":"Studio pickup by appointment","items":{"a":{"quantity":2,"name":"Item","price":0.10}},
+                 "payment":"PAID","status":"COMPLETED"}
+                """;
+        mvc.perform(post("/api/v1/orders/checkout").with(csrf()).contentType("application/json").content(body))
+                .andExpect(status().isUnauthorized());
+        when(users.recordOrder("owner")).thenReturn(1L);
+        when(products.findById("a")).thenReturn(Optional.of(new Product("Item", new BigDecimal("0.10"), "", 2)));
+        when(mongo.updateFirst(any(), any(), eq(Product.class)))
+                .thenReturn(com.mongodb.client.result.UpdateResult.acknowledged(1, 1L, null));
+        when(orders.insert(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+        mvc.perform(post("/api/v1/orders/checkout").header("Authorization", authorization("jwt", "owner"))
+                        .contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user").value("owner"))
+                .andExpect(jsonPath("$.payment").value("DUE")).andExpect(jsonPath("$.status").value("PLACED"))
+                .andExpect(jsonPath("$.total").value(0.20));
+        verify(users, never()).recordOrder("other");
     }
 
     private String basket(String user) { return "{\"user\":\"" + user + "\",\"products\":{\"a\":2},\"version\":0}"; }

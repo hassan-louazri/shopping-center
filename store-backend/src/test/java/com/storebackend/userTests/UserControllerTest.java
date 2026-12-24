@@ -217,10 +217,11 @@ public class UserControllerTest {
 
     @Test
     void getUserOrders() throws Exception {
-        given(userService.getUserOrders("owner")).willReturn(List.of());
+        given(userService.getUserOrders("owner", 0)).willReturn(org.springframework.data.domain.Page.empty());
         mockMvc.perform(MockMvcRequestBuilders.get(apiUrl + "/owner/orders"))
-                .andExpect(status().isOk()).andExpect(content().json("[]"));
-        org.mockito.Mockito.verify(userService).getUserOrders("owner");
+                .andExpect(status().isOk()).andExpect(content().json("[]"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Total-Count", "0"));
+        org.mockito.Mockito.verify(userService).getUserOrders("owner", 0);
     }
 
     private static String asJsonString(Object obj) throws Exception {

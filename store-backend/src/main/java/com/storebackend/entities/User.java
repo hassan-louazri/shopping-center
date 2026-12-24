@@ -19,6 +19,8 @@ public class User {
     private String phone;
     private String country;
     private String address;
+    @JsonIgnore
+    private long ordersPlaced;
 
 
     public User() {

@@ -68,7 +68,7 @@ class UserServiceTest {
         assertThrows(IllegalArgumentException.class, () -> userService.getUserById(id));
         assertThrows(IllegalArgumentException.class, () -> userService.updateUser(id, new UserDTO()));
         assertThrows(IllegalArgumentException.class, () -> userService.deleteUser(id));
-        assertThrows(IllegalArgumentException.class, () -> userService.getUserOrders(id));
+        assertThrows(IllegalArgumentException.class, () -> userService.getUserOrders(id, 0));
         verifyNoInteractions(userRepository, orderRepository);
     }
 
@@ -195,6 +195,14 @@ class UserServiceTest {
     }
 
     @Test
+    void cannotRemoveAnAccountWithOrderHistory() {
+        when(userRepository.findById("customer")).thenReturn(Optional.of(new User()));
+        when(orderRepository.existsByUser("customer")).thenReturn(true);
+        assertThatThrownBy(() -> userService.deleteUser("customer")).hasMessageContaining("409 CONFLICT");
+        verify(userRepository, never()).deleteById(any());
+    }
+
+    @Test
     void deleteUserNotFound() {
         // Given
         String userId = "randomId124!!";
@@ -218,20 +226,19 @@ class UserServiceTest {
     @Test
     void getUserOrdersExists() {
         String userId = "someId";
-        List<Order> orders = new ArrayList<>();
-        when(orderRepository.findAll()).thenReturn(orders);
+        var orders = new org.springframework.data.domain.PageImpl<>(List.of(new Order()));
+        when(orderRepository.findByUser(eq(userId), any())).thenReturn(orders);
         when(userRepository.existsById(userId)).thenReturn(true);
 
-        List<Order> userOrders = userService.getUserOrders(userId);
-
-        assertNotNull(userOrders);
+        assertEquals(orders, userService.getUserOrders(userId, 0));
+        verify(orderRepository, never()).findAll();
     }
 
     @Test
     void getUserOrdersDoesNotExist() {
         String userId = "nonExistentId";
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> userService.getUserOrders(userId));
+                () -> userService.getUserOrders(userId, 0));
         verifyNoInteractions(orderRepository);
     }
 }
