@@ -4,10 +4,12 @@ import com.storebackend.entities.Order;
 import com.storebackend.entities.Product;
 import com.storebackend.exceptions.BadRequestException;
 import com.storebackend.models.OrderDTO;
+import com.storebackend.models.Checkout;
 import com.storebackend.repository.OrderRepository;
 import com.storebackend.repository.ProductRepository;
 import com.storebackend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -22,6 +24,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.Objects;
@@ -34,13 +38,19 @@ public class OrderService {
     private final UserRepository users;
     private final MongoTemplate mongo;
     private final BigDecimal shippingCost;
+    private final String currency;
+    private final String pickup;
 
     public OrderService(OrderRepository orders, ProductRepository products, UserRepository users,
-                        MongoTemplate mongo, @Value("${orders.shipping-cost:0.00}") BigDecimal shippingCost) {
+                        MongoTemplate mongo, @Value("${orders.shipping-cost:0.00}") BigDecimal shippingCost,
+                        @Value("${shop.currency:EUR}") String currency,
+                        @Value("${shop.pickup:Studio pickup by appointment}") String pickup) {
         this.orders = orders;
         this.products = products;
         this.users = users;
         this.mongo = mongo;
+        this.currency = currency;
+        this.pickup = pickup;
         this.shippingCost = shippingCost.setScale(2, RoundingMode.UNNECESSARY);
         if (shippingCost.signum() < 0) throw new IllegalArgumentException("Shipping cost cannot be negative");
         new Decimal128(this.shippingCost);
@@ -55,11 +65,39 @@ public class OrderService {
     }
 
     @Transactional
+    public Order checkout(String userId, Checkout input) {
+        authorize(userId);
+        if (input == null) throw new BadRequestException("Checkout is required");
+        Map<String, Integer> quantities = input.quantities();
+        // A checkout UUID maps to one primary key, even across API instances and uncertain commits.
+        String id = "co-" + input.requestId();
+        var previous = orders.findById(id);
+        if (previous.isPresent()) {
+            Order order = previous.get();
+            if (userId.equals(order.getUser()) && input.matches(order)) return order;
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Checkout ID already used");
+        }
+        recordOrder(userId);
+        boolean collect = input.method() == Order.Method.PICKUP;
+        var basket = priceAndReserve(Map.of(), quantities);
+        var order = new Order(id, userId, quantities, basket.subtotal(), collect ? BigDecimal.ZERO : shippingCost,
+                input.method(), currency, collect ? pickup : null, input.contact(), basket.lines());
+        if (!input.matches(order)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Checkout changed; review prices and handoff");
+        }
+        try {
+            return orders.insert(order);
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Checkout already submitted", e);
+        }
+    }
+
+    @Transactional
     public Order newOrder(OrderDTO input) {
         Map<String, Integer> quantities = validate(input);
         authorize(input.getUser());
-        requireUser(input.getUser());
-        BigDecimal subtotal = priceAndReserve(Map.of(), quantities);
+        recordOrder(input.getUser());
+        BigDecimal subtotal = priceAndReserve(Map.of(), quantities).subtotal();
         return orders.save(new Order(input.getUser(), quantities, subtotal, shippingCost));
     }
 
@@ -67,6 +105,9 @@ public class OrderService {
     public Order updateOrder(String id, OrderDTO input) {
         Order order = getOrder(id);
         requirePlaced(order);
+        if (order.getMethod() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Checkout receipts cannot be replaced");
+        }
         Map<String, Integer> quantities = validate(input);
         if (!Objects.equals(order.getVersion(), input.getVersion())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order changed; refresh its version");
@@ -74,8 +115,8 @@ public class OrderService {
         if (!order.getUser().equals(input.getUser())) {
             throw new BadRequestException("An order cannot be transferred to another user");
         }
-        requireUser(order.getUser());
-        BigDecimal subtotal = priceAndReserve(order.getProducts(), quantities);
+        if (!users.existsById(order.getUser())) throw new BadRequestException("User not found");
+        BigDecimal subtotal = priceAndReserve(order.getProducts(), quantities).subtotal();
         order.setProducts(quantities);
         order.setSubtotal(subtotal);
         order.setShippingCost(shippingCost);
@@ -88,7 +129,7 @@ public class OrderService {
         if (order.getStatus() == Order.Status.CANCELLED) return;
         requirePlaced(order);
         priceAndReserve(order.getProducts(), Map.of());
-        order.setStatus(Order.Status.CANCELLED);
+        order.cancel();
         orders.save(order);
     }
 
@@ -98,8 +139,8 @@ public class OrderService {
         }
     }
 
-    private void requireUser(String id) {
-        if (!users.existsById(id)) throw new BadRequestException("User not found");
+    private void recordOrder(String id) {
+        if (users.recordOrder(id) != 1) throw new BadRequestException("User not found");
     }
 
     private Map<String, Integer> validate(OrderDTO input) {
@@ -118,8 +159,11 @@ public class OrderService {
         return new TreeMap<>(input.getProducts());
     }
 
-    private BigDecimal priceAndReserve(Map<String, Integer> previous, Map<String, Integer> next) {
+    private record Basket(BigDecimal subtotal, List<Order.Line> lines) {}
+
+    private Basket priceAndReserve(Map<String, Integer> previous, Map<String, Integer> next) {
         BigDecimal subtotal = new BigDecimal("0.00");
+        List<Order.Line> lines = new ArrayList<>(next.size());
         var ids = new TreeSet<>(previous.keySet());
         ids.addAll(next.keySet());
         for (String id : ids) {
@@ -132,8 +176,9 @@ public class OrderService {
                 BigDecimal price = product.getPrice();
                 if (price == null || price.signum() <= 0) throw new BadRequestException("Invalid product price");
                 try {
-                    subtotal = subtotal.add(price.setScale(2, RoundingMode.UNNECESSARY)
-                            .multiply(BigDecimal.valueOf(quantity)));
+                    price = price.setScale(2, RoundingMode.UNNECESSARY);
+                    subtotal = subtotal.add(price.multiply(BigDecimal.valueOf(quantity)));
+                    lines.add(new Order.Line(id, product.getName(), product.getImage(), quantity, price));
                 } catch (ArithmeticException e) {
                     throw new BadRequestException("Product prices must use at most two decimal places");
                 }
@@ -155,7 +200,7 @@ public class OrderService {
         } catch (ArithmeticException | NumberFormatException e) {
             throw new BadRequestException("Order total exceeds supported decimal precision");
         }
-        return subtotal;
+        return new Basket(subtotal, lines);
     }
 
     private void authorize(String userId) {

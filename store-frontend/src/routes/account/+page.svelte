@@ -2,6 +2,7 @@
   import { enhance } from '$app/forms';
   import LogOut from '@lucide/svelte/icons/log-out';
   import ContactFields from '#lib/ContactFields.svelte';
+  import OrderList from '#lib/OrderList.svelte';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
 </script>
@@ -14,9 +15,16 @@
   </div>
   <div class="split">
     <section class="stack">
-      <h2>{data.user.name}</h2>
-      <p>{data.user.mail}</p>
-      <a class="link" href="/shop">Browse the collection</a>
+      <div class="stack">
+        <h2>My orders</h2>
+        <p class="muted">{data.user.name} · {data.user.mail}</p>
+      </div>
+      {#if data.total}
+        <OrderList orders={data.orders} currency={data.shop.currency} page={data.page} total={data.total}/>
+      {:else}
+        <p>You haven’t placed an order yet.</p>
+        <a class="link" href="/shop">Browse the collection</a>
+      {/if}
     </section>
     <section class="panel stack">
       <h2>Contact details</h2>

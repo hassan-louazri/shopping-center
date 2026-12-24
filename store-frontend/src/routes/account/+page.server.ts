@@ -2,12 +2,15 @@ import { fail, redirect } from '@sveltejs/kit';
 import { contactError, contactFields } from '#lib/account.ts';
 import { read } from '#lib/server/api.ts';
 import { authenticated, profile } from '#lib/server/session.ts';
+import { orderList } from '#lib/server/orders.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async event => {
   const user = await profile(event);
-  const countries = await read<string[]>('shop/countries');
-  return { user, countries };
+  const [countries, history] = await Promise.all([
+    read<string[]>('shop/countries'), orderList(event, 'users/' + encodeURIComponent(user.id) + '/orders')
+  ]);
+  return { user, countries, ...history };
 }) satisfies PageServerLoad;
 
 export const actions = {
@@ -21,6 +24,7 @@ export const actions = {
   },
   logout: ({ cookies }) => {
     cookies.delete('session', { path: '/' });
+    cookies.delete('checkout', { path: '/' });
     redirect(303, '/');
   }
 } satisfies Actions;

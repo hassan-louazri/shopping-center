@@ -74,6 +74,7 @@ class UserAuthenticationTest {
         when(users.findAll()).thenReturn(List.of(alice, bob, admin));
         when(users.existsById("alice-id")).thenReturn(true);
         when(users.existsById("bob-id")).thenReturn(true);
+        when(orders.findByUser(any(), any())).thenReturn(org.springframework.data.domain.Page.empty());
         when(users.save(any(User.class))).thenAnswer(invocation -> {
             User user = invocation.getArgument(0);
             if (user.getId() == null) user.setId("created-id");

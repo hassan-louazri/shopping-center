@@ -8,11 +8,16 @@ import com.storebackend.entities.Order;
 import com.storebackend.entities.Product;
 import com.storebackend.entities.User;
 import com.storebackend.models.OrderDTO;
+import com.storebackend.models.Contact;
+import com.storebackend.models.Checkout;
 import com.storebackend.models.ProductDTO;
 import com.storebackend.repository.OrderRepository;
 import com.storebackend.repository.ProductRepository;
 import com.storebackend.service.OrderService;
 import com.storebackend.service.ProductService;
+import com.storebackend.service.UserService;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.bson.Document;
 import org.bson.types.Decimal128;
 import org.junit.jupiter.api.*;
@@ -51,8 +56,9 @@ class OrderInventoryIntegrationTest {
     @Configuration
     @EnableTransactionManagement
     @EnableMongoRepositories(basePackageClasses = OrderRepository.class)
-    @Import({InventoryTransactionConfig.class, OrderService.class, ProductService.class})
+    @Import({InventoryTransactionConfig.class, OrderService.class, ProductService.class, UserService.class})
     static class Config {
+        @Bean PasswordEncoder passwords() { return new BCryptPasswordEncoder(12); }
         @Bean(destroyMethod = "close") MongoClient client() {
             return MongoClients.create(System.getenv("ORDER_TEST_MONGODB_URI"));
         }
@@ -64,6 +70,7 @@ class OrderInventoryIntegrationTest {
     @Autowired MongoTemplate mongo;
     @Autowired OrderService orders;
     @Autowired ProductService inventory;
+    @Autowired UserService accounts;
 
     @BeforeEach void fixtures() {
         for (Class<?> type : List.of(User.class, Product.class, Order.class)) {
@@ -94,6 +101,139 @@ class OrderInventoryIntegrationTest {
         assertThat(results.getContent()).extracting(Product::getName).containsExactly("Desk 2");
         assertThat(inventory.getProducts(".*", "", "low", false, 0, 10)).isEmpty();
         assertThat(inventory.getProducts("oak", "Lighting", "featured", false, 0, 10)).isEmpty();
+    }
+
+    private Checkout pickup() {
+        return new Checkout(UUID.randomUUID().toString(), Order.Method.PICKUP,
+                new Contact("Customer", "0123456789", null, null),
+                "EUR", BigDecimal.ZERO, "Studio pickup by appointment",
+                Map.of("a", new Checkout.Item(2, new BigDecimal("4.50"), "Item")));
+    }
+
+    @Test void pickupIsAnImmutableReceiptWithNoShippingCharge() {
+        product("a", "4.50", 2);
+        Checkout checkout = pickup();
+        Order created = orders.checkout("user", checkout);
+        assertThat(stock("a")).isZero();
+        assertThat(created.getPayment()).isEqualTo(Order.Payment.DUE);
+        assertThat(created.getTotal()).isEqualByComparingTo("9.00");
+        assertThat(created.getPickup()).isEqualTo("Studio pickup by appointment");
+        assertThat(created.getCreatedAt()).isNotNull();
+        Document saved = mongo.getCollection("orders").find().first();
+        assertThat(saved.getList("lines", Document.class).get(0).get("price")).isInstanceOf(Decimal128.class);
+        var replacement = new OrderDTO("user", Map.of("a", 1));
+        replacement.setVersion(created.getVersion());
+        assertConflict(() -> orders.updateOrder(created.getId(), replacement));
+        ProductDTO edit = new ProductDTO("New name", new BigDecimal("9.00"), "", 0);
+        edit.setVersion(1L);
+        inventory.updateProduct("a", edit);
+        var receipt = orders.checkout("user", checkout);
+        assertThat(receipt.getId()).isEqualTo(created.getId());
+        assertThat(receipt.getLines()).containsExactly(new Order.Line("a", "Item", "", 2, new BigDecimal("4.50")));
+        assertThat(receipt.getContact()).isEqualTo(checkout.contact());
+        assertThat(receipt.getVersion()).isZero();
+        orders.cancelOrder(receipt.getId());
+        assertThat(orders.checkout("user", checkout).getPayment()).isEqualTo(Order.Payment.VOID);
+        assertThat(stock("a")).isEqualTo(2);
+        assertThat(mongo.count(new Query(), Order.class)).isEqualTo(1);
+    }
+
+    @Test void checkoutRetryWithDifferentDetailsCannotOverwriteTheOriginal() {
+        product("a", "4.50", 6);
+        var request = pickup();
+        orders.checkout("user", request);
+        var changed = new Checkout(request.requestId(), request.method(),
+                new Contact("Other", "0123456789", null, null), "EUR", BigDecimal.ZERO, request.pickup(), request.items());
+        assertConflict(() -> orders.checkout("user", changed));
+        assertThat(stock("a")).isEqualTo(4);
+        assertThat(mongo.count(new Query(), Order.class)).isEqualTo(1);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "other", "unused", List.of(new SimpleGrantedAuthority("USER"))));
+        assertConflict(() -> orders.checkout("other", request));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"price", "name", "currency", "pickup", "shipping"})
+    void quoteChangesRollBackEveryReservation(String change) {
+        product("a", "4.50", 4);
+        Checkout request = pickup();
+        Checkout stale = new Checkout(request.requestId(), request.method(), request.contact(),
+                change.equals("currency") ? "USD" : "EUR", change.equals("shipping") ? BigDecimal.ONE : BigDecimal.ZERO,
+                change.equals("pickup") ? "Old studio" : request.pickup(),
+                Map.of("a", new Checkout.Item(2, new BigDecimal(change.equals("price") ? "3.50" : "4.50"),
+                        change.equals("name") ? "Other" : "Item")));
+        assertConflict(() -> orders.checkout("user", stale));
+        assertThat(stock("a")).isEqualTo(4);
+        assertThat(mongo.findById("a", Product.class).getVersion()).isZero();
+        assertThat(mongo.count(new Query(), Order.class)).isZero();
+        assertThat(mongo.getCollection("users").find().first().get("ordersPlaced", Number.class).longValue()).isZero();
+    }
+
+    @Test void deliveryRequiresAnAddressAndSnapshotsMultipleLineItems() {
+        product("a", "4.50", 2);
+        product("b", "0.10", 5);
+        Checkout request = pickup();
+        var items = Map.of("a", request.items().get("a"),
+                "b", new Checkout.Item(3, new BigDecimal("0.10"), "Item"));
+        var invalid = new Checkout(request.requestId(), Order.Method.DELIVERY, request.contact(),
+                "EUR", new BigDecimal("1.25"), null, items);
+        assertThatThrownBy(() -> orders.checkout("user", invalid)).isInstanceOf(BadRequestException.class);
+        var delivery = new Checkout(request.requestId(), Order.Method.DELIVERY,
+                new Contact("Customer", "+212 600-123-456", "Morocco", "Example address"),
+                "EUR", new BigDecimal("1.25"), null, items);
+        var receipt = orders.checkout("user", delivery);
+        assertThat(receipt.getTotal()).isEqualByComparingTo("10.55");
+        assertThat(receipt.getShippingCost()).isEqualByComparingTo("1.25");
+        assertThat(receipt.getContact()).isEqualTo(delivery.contact());
+        assertThat(receipt.getLines()).hasSize(2);
+        assertThat(stock("a")).isZero();
+        assertThat(stock("b")).isEqualTo(2);
+    }
+
+    @Test void concurrentIdenticalRequestsCreateOnlyOneReceipt() throws Exception {
+        product("a", "4.50", 10);
+        var request = pickup();
+        var ids = concurrently(5, () -> retryAborted(() -> orders.checkout("user", request)).getId());
+        assertThat(new HashSet<>(ids)).hasSize(1);
+        assertThat(mongo.count(new Query(), Order.class)).isEqualTo(1);
+        assertThat(stock("a")).isEqualTo(8);
+        assertThat(mongo.getCollection("users").find().first().get("ordersPlaced", Number.class).longValue()).isEqualTo(1);
+    }
+
+    @Test void orderHistoryIsRestrictedToTheBuyerAndSurvivesACancellation() {
+        product("a", "4.50", 4);
+        var first = orders.checkout("user", pickup());
+        orders.cancelOrder(first.getId());
+        var other = new User();
+        other.setId("other");
+        mongo.insert(other);
+        assertThat(accounts.getUserOrders("other", 0)).isEmpty();
+        assertThat(accounts.getUserOrders("user", 0)).extracting(Order::getId).containsExactly(first.getId());
+        assertConflict(() -> accounts.deleteUser("user"));
+        assertThat(mongo.findById("user", User.class)).isNotNull();
+        assertThat(accounts.getUserOrders("user", 1)).isEmpty();
+    }
+
+    @Test void concurrentAccountDeletionCannotOrphanAReceipt() throws Exception {
+        product("a", "4.50", 4);
+        AtomicInteger action = new AtomicInteger();
+        List<String> results = concurrently(2, () -> {
+            if (action.getAndIncrement() == 0) {
+                try { retryAborted(() -> accounts.deleteUser("user")); return "deleted"; }
+                catch (ResponseStatusException e) { assertThat(e.getStatusCode().value()).isEqualTo(409); return "retained"; }
+            }
+            var request = pickup();
+            try { retryAborted(() -> orders.checkout("user", request)); return "ordered"; }
+            catch (BadRequestException e) { assertThat(e.getMessage()).isEqualTo("User not found"); return "missing"; }
+        });
+        if (results.contains("ordered")) {
+            assertThat(results).containsExactlyInAnyOrder("ordered", "retained");
+            assertThat(stock("a")).isEqualTo(2);
+            assertThat(mongo.findById("user", User.class)).isNotNull();
+        } else {
+            assertThat(results).containsExactlyInAnyOrder("deleted", "missing");
+            assertThat(stock("a")).isEqualTo(4);
+            assertThat(mongo.count(new Query(), Order.class)).isZero();
+        }
     }
 
     @Test void storesServerTotalsAsDecimalsAndDecrementsStock() {

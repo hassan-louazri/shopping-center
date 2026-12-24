@@ -39,14 +39,14 @@ class OrderServiceTest {
     OrderService service;
 
     @BeforeEach void setUp() {
-        service = new OrderService(orders, products, users, mongo, new BigDecimal("1.25"));
+        service = new OrderService(orders, products, users, mongo, new BigDecimal("1.25"), "EUR", "Studio pickup");
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "user", "unused", List.of(new SimpleGrantedAuthority("USER"))));
     }
     @AfterEach void clearAuthentication() { SecurityContextHolder.clearContext(); }
 
     @Test void calculatesDecimalTotalsAndReservesInventory() {
-        when(users.existsById("user")).thenReturn(true);
+        when(users.recordOrder("user")).thenReturn(1L);
         product("a", "0.10", 3);
         product("b", "0.20", 1);
         successfulWrites();
@@ -87,7 +87,7 @@ class OrderServiceTest {
     }
 
     @Test void rejectsMissingProducts() {
-        when(users.existsById("user")).thenReturn(true);
+        when(users.recordOrder("user")).thenReturn(1L);
         assertThatThrownBy(() -> service.newOrder(new OrderDTO("user", Map.of("a", 1))))
                 .isInstanceOf(BadRequestException.class).hasMessage("Product not found");
         verifyNoInteractions(orders, mongo);
@@ -95,7 +95,7 @@ class OrderServiceTest {
 
     @ParameterizedTest @ValueSource(strings = {"null-price", "negative-price", "fractional-cent", "null-stock", "negative-stock"})
     void rejectsInvalidStoredProducts(String kind) {
-        when(users.existsById("user")).thenReturn(true);
+        when(users.recordOrder("user")).thenReturn(1L);
         Product product = new Product("Item", new BigDecimal("1.00"), "", 2);
         switch (kind) {
             case "null-price" -> product.setPrice(null);
@@ -111,14 +111,14 @@ class OrderServiceTest {
     }
 
     @Test void rejectsInsufficientStock() {
-        when(users.existsById("user")).thenReturn(true);
+        when(users.recordOrder("user")).thenReturn(1L);
         product("a", "1.00", 1);
         assertConflict(() -> service.newOrder(new OrderDTO("user", Map.of("a", 2))));
         verifyNoInteractions(orders, mongo);
     }
 
     @Test void rejectsFailedConditionalStockUpdate() {
-        when(users.existsById("user")).thenReturn(true);
+        when(users.recordOrder("user")).thenReturn(1L);
         product("a", "1.00", 1);
         when(mongo.updateFirst(any(Query.class), any(Update.class), eq(Product.class)))
                 .thenReturn(UpdateResult.acknowledged(0, 0L, null));

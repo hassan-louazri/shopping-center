@@ -2,8 +2,8 @@ import { error, fail, redirect, type Cookies, type RequestEvent } from '@sveltej
 import { parseBag, pack, validId, MAX_LINES, MAX_QUANTITY, type Line, type BasketLine } from '#lib/bag.ts';
 import { request } from './api.ts';
 import { cookieOptions } from './session.ts';
+import { randomUUID } from 'node:crypto';
 import type { Product } from '#lib/catalog.ts';
-
 
 export async function items(cookies: Cookies, key = 'bag'): Promise<BasketLine[]> {
   return Promise.all(parseBag(cookies.get(key)).map(async line => {
@@ -56,6 +56,8 @@ export async function changeBag(event: RequestEvent) {
     else lines.push({ id, quantity });
     write(event, 'bag', lines);
   }
+  // Open tabs reviewing the same basket must share the same idempotency key.
+  event.cookies.set('checkout', randomUUID(), { ...cookieOptions(event.url), maxAge: 60 * 60 * 24 * 30 });
   if (adding) redirect(303, '/bag');
   return { message: '' };
 }
