@@ -36,6 +36,12 @@ public class ProductServiceTest {
     private MongoTemplate mongo;
     private ProductService productService;
 
+    @Test void rejectsNullDtosBeforeDatabaseAccess() {
+        assertThatThrownBy(() -> productService.addProduct(null)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> productService.updateProduct("id", null)).isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(productRepository, mongo);
+    }
+
     @BeforeEach
     void setUp() {
         mongo = mock(MongoTemplate.class);
@@ -177,8 +183,8 @@ public class ProductServiceTest {
 
         // When and Then
         assertThatThrownBy(() -> productService.deleteProduct(productId))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessage("Invalid Request. Product to delete not found");
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("404 NOT_FOUND");
     }
     @Test
     void updateProductWhenValidData() {
@@ -220,9 +226,9 @@ public class ProductServiceTest {
 
         // Then
         assertThatThrownBy(() -> productService.updateProduct(productId, updateDTO))
-            .isInstanceOf(BadRequestException.class)
-            .hasMessageContaining("Invalid Request.");
-        
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+            .hasMessageContaining("404 NOT_FOUND");
+
         verify(productRepository).existsById(productId);
     }
 

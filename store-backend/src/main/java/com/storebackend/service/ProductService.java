@@ -47,7 +47,7 @@ public class ProductService {
     public Boolean updateProduct(String id, ProductDTO input) {
         requireId(id);
         validate(input);
-        if (!products.existsById(id)) throw new BadRequestException("Invalid Request. Product not found.");
+        if (!products.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
         var result = mongo.updateFirst(Query.query(Criteria.where("_id").is(id).and("version").is(input.getVersion())),
                 new Update().set("name", input.getName()).set("price", input.getPrice())
                         .set("image", input.getImage()).set("quantity", input.getQuantity()).inc("version", 1),
@@ -62,7 +62,7 @@ public class ProductService {
     public Boolean deleteProduct(String id) {
         requireId(id);
         Product product = products.findById(id).orElseThrow(() ->
-                new BadRequestException("Invalid Request. Product to delete not found"));
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
         if (mongo.exists(Query.query(Criteria.where("status").is(Order.Status.PLACED)
                 .and("products." + id).exists(true)), Order.class)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Product is reserved by an active order");
@@ -83,7 +83,8 @@ public class ProductService {
     private void validate(ProductDTO input) {
         if (input == null || input.getName() == null || input.getName().isBlank()
                 || input.getPrice() == null || input.getPrice().signum() <= 0
-                || input.getQuantity() == null || input.getQuantity() < 0) {
+                || input.getQuantity() == null || input.getQuantity() < 0
+                || input.getVersion() != null && input.getVersion() < 0) {
             throw new BadRequestException("Invalid Request. Please check price and/or quantity values.");
         }
         try {

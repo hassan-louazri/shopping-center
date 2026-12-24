@@ -72,6 +72,8 @@ class UserAuthenticationTest {
         bob = account("bob-id", "bob@example.com", "USER");
         admin = account("admin-id", "admin@example.com", "ADMIN");
         when(users.findAll()).thenReturn(List.of(alice, bob, admin));
+        when(users.existsById("alice-id")).thenReturn(true);
+        when(users.existsById("bob-id")).thenReturn(true);
         when(users.save(any(User.class))).thenAnswer(invocation -> {
             User user = invocation.getArgument(0);
             if (user.getId() == null) user.setId("created-id");
@@ -223,7 +225,8 @@ class UserAuthenticationTest {
     void directOrderRoutesCannotBypassUserOwnershipChecks(String scheme) throws Exception {
         when(orderService.getOrder("own-order")).thenReturn(new Order("alice-id", new HashMap<>(), BigDecimal.ZERO, BigDecimal.ZERO));
         when(orderService.getOrder("other-order")).thenReturn(new Order("bob-id", new HashMap<>(), BigDecimal.ZERO, BigDecimal.ZERO));
-        when(orderService.getOrder("missing-order")).thenThrow(new BadRequestException("Not found"));
+        when(orderService.getOrder("missing-order")).thenThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND, "Order not found"));
         when(orderService.newOrder(any())).thenReturn(new Order("alice-id", new HashMap<>(), BigDecimal.ZERO, BigDecimal.ZERO));
         String authorization = authorization(scheme, alice);
         mvc.perform(get("/api/v1/orders/own-order").header("Authorization", authorization)).andExpect(status().isOk());

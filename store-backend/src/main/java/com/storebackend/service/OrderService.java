@@ -104,7 +104,8 @@ public class OrderService {
 
     private Map<String, Integer> validate(OrderDTO input) {
         if (input == null || input.getUser() == null || input.getUser().isBlank()
-                || input.getProducts() == null || input.getProducts().isEmpty()) {
+                || input.getProducts() == null || input.getProducts().isEmpty()
+                || input.getVersion() != null && input.getVersion() < 0) {
             throw new BadRequestException("A user and at least one product are required");
         }
         for (var line : input.getProducts().entrySet()) {

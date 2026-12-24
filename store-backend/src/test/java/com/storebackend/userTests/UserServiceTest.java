@@ -8,6 +8,9 @@ import com.storebackend.repository.OrderRepository;
 import com.storebackend.repository.UserRepository;
 import com.storebackend.service.UserService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
@@ -34,6 +37,46 @@ class UserServiceTest {
     private OrderRepository orderRepository;
 
     private UserService userService;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0123456789", "+33612345678", "+212612345678", "+1 202-555-0123", "+441234567890", "+12345678", "+123456789012345"})
+    void acceptsLocalAndInternationalPhones(String phone) {
+        var encoder = mock(org.springframework.security.crypto.password.PasswordEncoder.class);
+        var service = new UserService(userRepository, orderRepository, encoder);
+        when(encoder.encode("password123")).thenReturn("hash");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        UserDTO input = new UserDTO("Name", "password123", "user@example.technology", phone, "France", "Street");
+        assertEquals(phone, service.createUser(input).getPhone());
+        verify(encoder).encode("password123");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "123456789", "12345678901", "+0123456789", "+1234567", "+1234567890123456",
+            "+33--612345678", "+33  612345678", "+33-", "123abc4567", "٠١٢٣٤٥٦٧٨٩", "+33612345678\n"})
+    void rejectsInvalidPhonesWithoutRepositoryAccess(String phone) {
+        UserDTO input = new UserDTO("Name", "password123", "user@example.com", phone, "France", "Street");
+        assertThrows(BadRequestException.class, () -> userService.createUser(input));
+        assertThrows(BadRequestException.class, () -> userService.updateUser("id", input));
+        verifyNoInteractions(userRepository, orderRepository);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t"})
+    void rejectsMissingIdsBeforeRepositoryAccess(String id) {
+        assertThrows(IllegalArgumentException.class, () -> userService.getUserById(id));
+        assertThrows(IllegalArgumentException.class, () -> userService.updateUser(id, new UserDTO()));
+        assertThrows(IllegalArgumentException.class, () -> userService.deleteUser(id));
+        assertThrows(IllegalArgumentException.class, () -> userService.getUserOrders(id));
+        verifyNoInteractions(userRepository, orderRepository);
+    }
+
+    @Test void rejectsNullDtos() {
+        assertThrows(BadRequestException.class, () -> userService.createUser(null));
+        assertThrows(BadRequestException.class, () -> userService.updateUser("id", null));
+        verifyNoInteractions(userRepository, orderRepository);
+    }
 
     @BeforeEach
     void setUp() {
@@ -81,8 +124,8 @@ class UserServiceTest {
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.getUserById(userId))
-                        .isInstanceOf(BadRequestException.class)
-                        .hasMessageContaining("Invalid Request.");
+                        .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                        .hasMessageContaining("404 NOT_FOUND");
     }
 
     @Test
@@ -103,8 +146,8 @@ class UserServiceTest {
         when(userRepository.findById(userId)).thenReturn(Optional.empty()); // Simuler un utilisateur inexistant
 
         // Act & Assert
-        BadRequestException exception = assertThrows(BadRequestException.class, () -> userService.updateUser(userId, userDTO));
-        assertEquals("Invalid Request. User with id: " + userId + " not found.", exception.getMessage());
+        var exception = assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> userService.updateUser(userId, userDTO));
+        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
 
     @Test
@@ -127,7 +170,7 @@ class UserServiceTest {
         UserDTO userDTO = new UserDTO("John Doe", "password123", "john@example.com", "1234567890", "USA", "123 Street");
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        assertThrows(BadRequestException.class, () -> userService.updateUser(userId, userDTO));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> userService.updateUser(userId, userDTO));
     }
 
     @Test
@@ -148,8 +191,8 @@ class UserServiceTest {
         given(userRepository.findById(userId)).willReturn(Optional.empty());
         // Then
         assertThatThrownBy(() -> userService.deleteUser(userId))
-                    .isInstanceOf(BadRequestException.class)
-                    .hasMessageContaining("Invalid Request.");
+                    .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                    .hasMessageContaining("404 NOT_FOUND");
     }
 
     @Test
@@ -167,6 +210,7 @@ class UserServiceTest {
         String userId = "someId";
         List<Order> orders = new ArrayList<>();
         when(orderRepository.findAll()).thenReturn(orders);
+        when(userRepository.existsById(userId)).thenReturn(true);
 
         List<Order> userOrders = userService.getUserOrders(userId);
 
@@ -176,12 +220,8 @@ class UserServiceTest {
     @Test
     void getUserOrdersDoesNotExist() {
         String userId = "nonExistentId";
-        List<Order> orders = new ArrayList<>();
-        when(orderRepository.findAll()).thenReturn(orders);
-
-        List<Order> userOrders = userService.getUserOrders(userId);
-
-        assertNotNull(userOrders);
-        assertEquals(0, userOrders.size());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> userService.getUserOrders(userId));
+        verifyNoInteractions(orderRepository);
     }
 }
