@@ -19,10 +19,15 @@ function write(event: RequestEvent, key: string, lines: Line[]) {
 }
 
 export async function save(event: RequestEvent) {
-  const id = String((await event.request.formData()).get('id') ?? '');
-  if (!validId(id)) return fail(400, { message: 'Invalid product.' });
+  const form = await event.request.formData();
+  const id = String(form.get('id') ?? '');
+  const intent = form.get('intent');
+  if (!validId(id) || (intent !== 'save' && intent !== 'unsave')) {
+    return fail(400, { message: 'Reload the page and try again.' });
+  }
   const saved = parseBag(event.cookies.get('saved'));
-  if (saved.some(line => line.id === id)) write(event, 'saved', saved.filter(line => line.id !== id));
+  if (saved.some(line => line.id === id) === (intent === 'save')) return { message: '' };
+  if (intent === 'unsave') write(event, 'saved', saved.filter(line => line.id !== id));
   else {
     if (saved.length >= MAX_LINES) return fail(400, { message: 'Remove an item from your saved list first.' });
     write(event, 'saved', [...saved, { id, quantity: 1 }]);

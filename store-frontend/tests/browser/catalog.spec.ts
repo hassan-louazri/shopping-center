@@ -104,3 +104,19 @@ test('quantity buttons in an older tab adjust the current bag without removing t
   await expect(quantity).toHaveText('1');
   await expect(page.getByRole('button', { name: 'Decrease Miro Walnut Tray' })).toBeDisabled();
 });
+
+test('repeating Save and Unsave in older tabs keeps the requested state', async ({ page, context }) => {
+  const other = await context.newPage();
+  const tabs = [page, other];
+  for (const tab of tabs) await tab.goto('/product/10-tray');
+  for (const tab of tabs) {
+    await tab.getByRole('button', { name: 'Save Miro Walnut Tray', exact: true }).click();
+    await expect(tab.getByRole('button', { name: 'Unsave Miro Walnut Tray' })).toBeVisible();
+  }
+  for (const tab of tabs) {
+    await tab.getByRole('button', { name: 'Unsave Miro Walnut Tray' }).click();
+    await expect(tab.getByRole('button', { name: 'Save Miro Walnut Tray', exact: true })).toBeVisible();
+  }
+  await page.goto('/saved');
+  await expect(page.getByText('Find something you love')).toBeVisible();
+});
