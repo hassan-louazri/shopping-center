@@ -27,6 +27,8 @@ SvelteKit on Node   ── private HTTP ──▶   Spring Boot   ──▶   Mo
 
 SvelteKit renders the initial page, handles same-origin form submissions and calls Spring from the server. The application rejects writes without a matching Origin header. The web session cookie is HTTP-only, SameSite=Lax and secure outside loopback HTTP. Only the access token is forwarded to Spring on authenticated requests. Registration obtains a separate CSRF challenge from Spring. Server-rendered pages use private, no-store responses. Set `ORIGIN` at the reverse proxy boundary as described in [operations](OPERATIONS.md).
 
+Every bearer request checks the current role and credential version against the account by ID after signature, issuer and expiry checks. This costs one indexed read per request and allows revocation without a session store. Password replacement invalidates earlier tokens. Database lookup failures return 503 so the web app keeps the browser session for a retry.
+
 The bag and saved list are untrusted device cookies with a 30-day lifetime. They contain product IDs and quantities. Changing the bag rotates the checkout UUID. Spring owns all stock and authorization decisions. No reservation is made for a bag. Price, contact and product data are rechecked on submission. The main purchase path also works with native HTML forms when client scripts are disabled.
 
 ## A sale from click to cash

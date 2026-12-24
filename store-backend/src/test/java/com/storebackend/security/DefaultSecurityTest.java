@@ -2,6 +2,7 @@ package com.storebackend.security;
 
 import com.storebackend.config.RsaKeyConfiguration;
 import com.storebackend.controller.UserController;
+import com.storebackend.entities.User;
 import com.storebackend.service.UserService;
 import com.storebackend.repository.UserRepository;
 import org.junit.jupiter.api.AfterAll;
@@ -22,9 +23,11 @@ import java.nio.file.Path;
 import java.security.KeyPairGenerator;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Optional;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -99,6 +102,9 @@ class DefaultSecurityTest {
     }
 
     private String token(String scope) {
+        var account = new User();
+        account.setRole(scope);
+        when(userRepository.findById("external-user")).thenReturn(Optional.of(account));
         Instant now = Instant.now();
         return encoder.encode(JwtEncoderParameters.from(JwtClaimsSet.builder()
                 .subject("external-user").issuer("Store_Hsina").issuedAt(now).expiresAt(now.plusSeconds(300))

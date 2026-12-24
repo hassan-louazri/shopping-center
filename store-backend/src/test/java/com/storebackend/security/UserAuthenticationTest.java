@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
 import org.springframework.data.mongodb.core.convert.NoOpDbRefResolver;
@@ -106,6 +107,32 @@ class UserAuthenticationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value("alice-id"))
                 .andReturn().getResponse().getContentAsString();
         assertNoCredentials(response);
+    }
+
+    @Test
+    void demotionAndDeletionInvalidatePreviouslyIssuedStaffTokens() throws Exception {
+        String token = authorization("jwt", admin);
+        admin.setRole("USER");
+        mvc.perform(get("/api/v1/users").header("Authorization", token)).andExpect(status().isUnauthorized());
+        when(users.findById(admin.getId())).thenReturn(Optional.empty());
+        mvc.perform(get("/api/v1/users").header("Authorization", token)).andExpect(status().isUnauthorized());
+        verify(users, never()).findAll();
+    }
+
+    @Test
+    void accountLookupFailureDoesNotGrantAccessOrRejectValidCredentials() throws Exception {
+        String token = authorization("jwt", admin);
+        var outage = new DataAccessResourceFailureException("private database details");
+        when(users.findById(admin.getId())).thenThrow(outage);
+        when(users.findByMail(admin.getMail())).thenThrow(outage);
+        for (String header : List.of(token, basic(admin.getMail(), PASSWORD))) {
+            mvc.perform(get("/api/v1/users").header("Authorization", header))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.detail").value("Database unavailable; check the result before retrying"));
+        }
+        mvc.perform(post("/token").param("username", admin.getMail()).param("password", PASSWORD))
+                .andExpect(status().isServiceUnavailable());
+        verify(users, never()).findAll();
     }
 
     @Test
@@ -232,6 +259,8 @@ class UserAuthenticationTest {
         assertThat(alice.getId()).isEqualTo("alice-id");
         assertThat(alice.getRole()).isEqualTo("USER");
         assertThat(passwords.matches("replacement123", alice.getPasswordHash())).isTrue();
+        mvc.perform(get("/api/v1/users/me").header("Authorization", authorization))
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/token").param("username", alice.getMail()).param("password", PASSWORD))
                 .andExpect(status().isUnauthorized());
         String current = "Bearer " + login(alice.getMail(), "replacement123");

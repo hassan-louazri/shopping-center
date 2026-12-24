@@ -58,6 +58,7 @@ class OrderSecurityTest {
             user.setPasswordHash(HASH);
             user.setRole(id.equals("admin") ? "ADMIN" : "USER");
             when(users.findByMail(id + "@example.com")).thenReturn(Optional.of(user));
+            when(users.findById(id)).thenReturn(Optional.of(user));
         }
         Order order = new Order("other", Map.of("a", 1), BigDecimal.ONE, BigDecimal.ZERO);
         order.setVersion(0L);
@@ -219,7 +220,7 @@ class OrderSecurityTest {
     private String authorization(String scheme, String id) {
         if (scheme.equals("basic")) return "Basic " + Base64.getEncoder().encodeToString((id + "@example.com:password123").getBytes(StandardCharsets.UTF_8));
         Instant now = Instant.now();
-        return "Bearer " + encoder.encode(JwtEncoderParameters.from(JwtClaimsSet.builder().subject(id)
+        return "Bearer " + encoder.encode(JwtEncoderParameters.from(JwtClaimsSet.builder().subject(id).issuer("Store_Hsina")
                 .issuedAt(now).expiresAt(now.plusSeconds(300)).claim("scope", id.equals("admin") ? "USER ADMIN" : "USER").build())).getTokenValue();
     }
 }

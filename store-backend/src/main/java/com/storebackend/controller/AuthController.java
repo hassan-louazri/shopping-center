@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.storebackend.exceptions.BadRequestException;
+import com.storebackend.security.ShopPrincipal;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -38,7 +39,7 @@ public class AuthController {
                 new UsernamePasswordAuthenticationToken(username, password)
         );
 
-        String subject = authentication.getName();
+        ShopPrincipal account = (ShopPrincipal) authentication.getPrincipal();
         String scope = authentication.getAuthorities()
                 .stream().map(GrantedAuthority::getAuthority)
                 .filter(role -> "USER".equals(role) || "ADMIN".equals(role))
@@ -46,10 +47,11 @@ public class AuthController {
 
         Instant instant = Instant.now();
         JwtClaimsSet jwtClaimsSet = JwtClaimsSet.builder()
-                .subject(subject)
+                .subject(account.getUsername())
                 .issuedAt(instant)
                 .expiresAt(instant.plus(5, ChronoUnit.MINUTES))
-                .issuer("Store_Hsina")
+                .issuer(ShopPrincipal.ISSUER)
+                .claim("ver", account.credentialVersion())
                 .claim("scope", scope)
                 .build();
 
