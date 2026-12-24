@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { quote, validRequestId } from '../src/lib/orders.ts';
+import { paymentTime, quote, validRequestId } from '../src/lib/orders.ts';
+
+test('payment date and time use the same explicit time zone across midnight', () => {
+  assert.equal(paymentTime('2026-09-02T01:34:15+03:00'), '1 Sept 2026 at 22:34 UTC');
+});
 
 test('quotes keep line prices and only charge for delivery', () => {
   const shop = { currency: 'EUR', shipping: 8.75, pickup: 'At the desk', categories: [] };

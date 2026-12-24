@@ -25,6 +25,14 @@ for (const method of ['pickup', 'delivery']) {
       await staff.getByRole('link', { name: new RegExp(ref) }).click();
       await expect(staff.getByText('Yori Paper Lamp')).toBeVisible();
       await expect(staff.getByText('+212 600-123-456')).toBeVisible();
+      await expect(staff.locator('time')).toHaveCount(0);
+      await staff.emulateMedia({ media: 'print' });
+      await expect(staff.getByRole('banner')).toHaveCount(0);
+      await expect(staff.getByText('Start preparing')).toBeHidden();
+      await expect(staff.getByText('Cancel order')).toBeHidden();
+      await expect(staff.getByText('Yori Paper Lamp')).toBeVisible();
+      await expect(staff.getByText('Order total')).toBeVisible();
+      await staff.emulateMedia({ media: 'screen' });
       if (method === 'delivery') await expect(staff.getByText('12 Test Lane, Paris, France')).toBeVisible();
       expect(await staff.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
       const second = await context.newPage();
@@ -47,6 +55,12 @@ for (const method of ['pickup', 'delivery']) {
       await expect(staff.getByRole('link', { name: new RegExp(ref) })).toBeVisible();
       await page.reload();
       await expect(page.getByRole('heading', { name: 'Completed' })).toBeVisible();
+      await expect(page.getByText('Paid in cash')).toBeVisible();
+      await expect(page.locator('time')).toHaveText(/at \d\d:\d\d UTC$/);
+      await expect(page.getByRole('button', { name: 'Print order' })).toBeVisible();
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.getByText('Print order')).toBeHidden();
+      await expect(page.getByText(/Receipt ID co-/)).toBeVisible();
       await expect(page.getByText('Paid in cash')).toBeVisible();
     } finally {
       await context.close();
