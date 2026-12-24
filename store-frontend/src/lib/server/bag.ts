@@ -1,0 +1,66 @@
+import { error, fail, redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
+import { parseBag, pack, validId, MAX_LINES, MAX_QUANTITY, type Line, type BasketLine } from '#lib/bag.ts';
+import { request } from './api.ts';
+import type { Product } from '#lib/catalog.ts';
+
+export function cookieOptions(url: URL) {
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  return { httpOnly: true, secure: !loopback || url.protocol === 'https:', path: '/', sameSite: 'lax' as const };
+}
+
+export async function items(cookies: Cookies, key = 'bag'): Promise<BasketLine[]> {
+  return Promise.all(parseBag(cookies.get(key)).map(async line => {
+    const response = await request('/api/v1/products/' + line.id);
+    if (response.status === 404) return { ...line, product: null };
+    if (!response.ok) error(503, 'Couldn’t check current stock. Please retry.');
+    return { ...line, product: await response.json() as Product };
+  }));
+}
+
+function write(event: RequestEvent, key: string, lines: Line[]) {
+  event.cookies.set(key, pack(lines), { ...cookieOptions(event.url), maxAge: 60 * 60 * 24 * 30 });
+}
+
+export async function save(event: RequestEvent) {
+  const id = String((await event.request.formData()).get('id') ?? '');
+  if (!validId(id)) return fail(400, { message: 'Invalid product.' });
+  const saved = parseBag(event.cookies.get('saved'));
+  if (saved.some(line => line.id === id)) write(event, 'saved', saved.filter(line => line.id !== id));
+  else {
+    if (saved.length >= MAX_LINES) return fail(400, { message: 'Remove an item from your saved list first.' });
+    write(event, 'saved', [...saved, { id, quantity: 1 }]);
+  }
+  return { message: '' };
+}
+
+export async function changeBag(event: RequestEvent) {
+  const form = await event.request.formData();
+  const id = String(form.get('id') ?? '');
+  const count = Number(form.get('quantity') ?? 1);
+  if (!validId(id) || !Number.isInteger(count) || count < 0 || count > MAX_QUANTITY) {
+    return fail(400, { message: 'Choose a whole number between 0 and 99.' });
+  }
+  const lines = parseBag(event.cookies.get('bag'));
+  const line = lines.find(item => item.id === id);
+  const adding = form.get('intent') === 'add';
+  if (!adding && !line) return fail(409, { message: 'This item is no longer in your bag.' });
+  if (adding && count === 0) return fail(400, { message: 'Add at least one piece.' });
+  const quantity = count + (adding ? line?.quantity ?? 0 : 0);
+  if (quantity === 0) write(event, 'bag', lines.filter(item => item.id !== id));
+  else {
+    if (!line && lines.length >= MAX_LINES) return fail(400, { message: 'Your bag holds up to 20 different items.' });
+    const result = await request('/api/v1/products/' + id);
+    if (result.status === 404) return fail(409, { message: 'That item is no longer available.' });
+    if (!result.ok) return fail(503, { message: 'Couldn’t check stock. Please retry.' });
+    const product = await result.json() as Product;
+    const limit = Math.min(product.quantity, MAX_QUANTITY);
+    if (quantity > limit) return fail(409, { message: 'You can order up to ' + limit + ' of this item. Check your bag.' });
+    if (line) line.quantity = quantity;
+    else lines.push({ id, quantity });
+    write(event, 'bag', lines);
+  }
+  if (adding) redirect(303, '/bag');
+  return { message: '' };
+}
+
+export const shopping = { save, changeBag };

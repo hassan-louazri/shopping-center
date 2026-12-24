@@ -1,27 +1,11 @@
-# StoreFrontend
+# Orma storefront
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 16.2.2.
+SvelteKit renders the shop and handles browser form actions. Node 22.17 or later is required. Java is the source of truth for users, inventory and orders.
 
-## Development server
+Run `npm ci`, `npm run check`, `npm test` and `npm run build` here for a frontend check. Use `npm run dev` against a local Spring instance on port 8080. The Node adapter runs with `node dist`. Set `SHOP_API_URL` to Spring's private origin and `ORIGIN` to the public storefront origin when hosting it. Keep these server settings out of client code.
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- Catalog search, paging and filters use shareable URLs. Pages use server-rendered forms with progressive enhancement.
+- The bag and saved list last 30 days on one device. Cookies store up to 20 product IDs and quantities per list. The API supplies all prices and availability.
+- Local photographs are optional. Place licensed WebP, JPEG or PNG files under `static/images/` before building. Use the matching `/images/name.webp` path in the catalog. The demo has original SVG illustrations when photography is absent. Use only trusted HTTPS hosts for external catalog photos.
 
-## Code scaffolding
-
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
-
-## Build
-
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
-
-## Running unit tests
-
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+`npm run test:e2e` needs a packaged shop running against disposable data. The root verification script prepares this environment. Browser tests never target a live shop.

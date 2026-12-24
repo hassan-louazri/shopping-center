@@ -1,0 +1,54 @@
+<script lang="ts">
+  import { enhance } from '$app/forms';
+  import Plus from '@lucide/svelte/icons/plus';
+  import { money, productUrl, type Product } from './catalog.ts';
+  import Save from './Save.svelte';
+  import ProductImage from './ProductImage.svelte';
+  let { product, saved, currency }: { product: Product; saved: string[]; currency: string } = $props();
+</script>
+
+<article>
+  <a class="image" href={productUrl(product.id)} aria-label={'View ' + product.name}>
+    <ProductImage image={product.image} />
+    {#if !product.quantity}<span>Sold out</span>{/if}
+  </a>
+  <div class="save"><Save id={product.id} name={product.name} saved={saved.includes(product.id)} /></div>
+  <div class="row">
+    <div>
+      <h3><a href={productUrl(product.id)}>{product.name}</a></h3>
+      <p>{money(product.price, currency)}</p>
+    </div>
+    {#if product.quantity}
+      <form method="POST" action="?/changeBag" {@attach enhance()}>
+        <input type="hidden" name="id" value={product.id} />
+        <button class="icon" name="intent" value="add" aria-label={'Add ' + product.name + ' to bag'}><Plus /></button>
+      </form>
+    {/if}
+  </div>
+</article>
+
+<style>
+  article { position: relative; }
+  .image { display: block; border-radius: 3px; position: relative; background: var(--sand); overflow: hidden; aspect-ratio: 1; }
+  .image :global(img) { transition: transform .5s ease; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .image:hover :global(img) { transform: scale(1.05); }
+  }
+  .save { position: absolute; top: 12px; right: 12px; }
+  .image span { position: absolute; bottom: 14px; left: 14px; padding: 4px 9px; background: var(--paper); font-size: .85rem; }
+  .row { margin-top: 16px; align-items: flex-start; }
+  h3 { font: 550 clamp(1rem, 1.2vw, 1.17rem)/1.32 'DM Sans', sans-serif; letter-spacing: -.02em; }
+  h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  p { margin-top: 4px; color: var(--muted); font-size: .96rem; }
+  button { border: 1px solid var(--line); width: 38px; height: 38px; }
+  button :global(svg) { width: 18px; height: 18px; }
+  @media (max-width: 600px) {
+    .row { margin-top: 12px; gap: 4px; flex-wrap: wrap; }
+    .row > div { flex: 1; }
+    .save { top: 5px; right: 5px; }
+    .save :global(button) { width: 36px; height: 36px; }
+    button { width: 34px; height: 34px; }
+    h3 { font-size: .94rem; text-wrap: pretty; }
+    p { font-size: .9rem; }
+  }
+</style>
