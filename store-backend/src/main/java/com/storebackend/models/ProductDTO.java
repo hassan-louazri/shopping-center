@@ -1,22 +1,20 @@
 package com.storebackend.models;
+
 import lombok.Data;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
-
 public class ProductDTO {
-    @Getter
     private String name;
-    @Getter
     private BigDecimal price;
-    @Getter
     private String image;
-    @Getter
     private Integer quantity;
     private Long version;
+    private String category;
+    private String description;
+    private boolean featured;
 
     public ProductDTO(String name, BigDecimal price, String image, Integer quantity) {
         this.name = name;

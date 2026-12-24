@@ -52,9 +52,21 @@ public class ProductServiceTest {
     @Test
     void getProducts() {
         // When
-        productService.getProducts();
+        productService.getProducts("", "", "featured", false, 0, 24);
         //Then
-        verify(productRepository).findAll();
+        var query = ArgumentCaptor.forClass(Query.class);
+        verify(mongo).find(query.capture(), eq(Product.class));
+        assertThat(query.getValue().getLimit()).isEqualTo(24);
+    }
+
+    @Test void rejectsUnboundedCatalogRequestsAndUnsafeImages() {
+        assertThatThrownBy(() -> productService.getProducts("", "", "name", false, 0, 101))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> productService.getProducts("", "", "bad", false, 0, 1))
+                .isInstanceOf(BadRequestException.class);
+        var invalid = new ProductDTO("Desk", BigDecimal.ONE, "javascript:alert(1)", 1);
+        assertThatThrownBy(() -> productService.addProduct(invalid)).isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(productRepository, mongo);
     }
 
     @Test

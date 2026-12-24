@@ -57,7 +57,8 @@ public class ProductControllerTest {
         ); 
 
         // Given
-        given(productService.getProducts()).willReturn(products);
+        given(productService.getProducts("", "", "featured", false, 0, 24))
+                .willReturn(new org.springframework.data.domain.PageImpl<>(products));
 
         // Then
         mockMvc.perform(MockMvcRequestBuilders.get(apiUrl)

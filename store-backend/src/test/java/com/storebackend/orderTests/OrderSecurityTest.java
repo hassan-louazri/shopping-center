@@ -66,7 +66,8 @@ class OrderSecurityTest {
 
     @Test void shoppersCanBrowseWithoutSigningInButCannotChangeInventory() throws Exception {
         Product item = new Product("demo", "Lamp", BigDecimal.TEN, "", 2);
-        when(inventory.getProducts()).thenReturn(java.util.List.of(item));
+        when(inventory.getProducts("", "", "featured", false, 0, 24))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(item)));
         when(inventory.getProduct("demo")).thenReturn(item);
         mvc.perform(get("/api/v1/products")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Lamp"));
