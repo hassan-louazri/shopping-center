@@ -1,4 +1,10 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import { building, dev } from '$app/env';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { checkOrigins } from '#lib/server/origins.ts';
+
+export const init: ServerInit = () => {
+  if (!dev && !building) checkOrigins(process.env);
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
   if (!['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)
