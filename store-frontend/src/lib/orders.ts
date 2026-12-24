@@ -15,7 +15,7 @@ export type Order = {
   method: Method | null; contact: Contact | null; pickup: string | null; currency: string | null;
   subtotal: number | null; shippingCost: number | null; total: number | null;
   status: Status | null; payment: 'DUE' | 'PAID' | 'VOID' | null;
-  createdAt: string | null; version: number | null;
+  createdAt: string | null; paidAt: string | null; version: number | null;
 };
 
 export function reference(order: Order) {
@@ -27,6 +27,11 @@ export function orderDate(value: string | null) {
   return new Intl.DateTimeFormat('en-GB', {
     year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
   }).format(new Date(value));
+}
+
+export function paymentTime(value: string) {
+  const when = new Date(value);
+  return orderDate(value) + ' at ' + when.toISOString().slice(11, 16) + ' UTC';
 }
 
 export function handoff(method: Method | null) {
