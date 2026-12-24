@@ -250,6 +250,90 @@ class OrderInventoryIntegrationTest {
                 .isInstanceOf(Decimal128.class);
     }
 
+    private static void staff() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "operator", "unused", List.of(new SimpleGrantedAuthority("ADMIN"))));
+    }
+
+    private Order next(Order order, Order.Status status, boolean cash) {
+        return orders.fulfill(order.getId(), new OrderService.Action(order.getVersion(), status, cash));
+    }
+
+    @Test void onlyStaffCanProcessTheQueueAndOnlyReadyOrdersCanBePaid() {
+        product("a", "4.50", 6);
+        var order = orders.checkout("user", pickup());
+        assertThatThrownBy(() -> orders.workQueue("OPEN", 0))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThatThrownBy(() -> next(order, Order.Status.PREPARING, false))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        staff();
+        assertThat(orders.workQueue("OPEN", 0)).extracting(Order::getId).containsExactly(order.getId());
+        assertConflict(() -> next(order, Order.Status.COMPLETED, true));
+        assertConflict(() -> next(order, Order.Status.PREPARING, true));
+        assertConflict(() -> next(order, Order.Status.READY, false));
+        var preparing = next(order, Order.Status.PREPARING, false);
+        assertConflict(() -> next(order, Order.Status.CANCELLED, false));
+        assertConflict(() -> inventory.deleteProduct("a"));
+        authenticate();
+        assertConflict(() -> orders.cancelOrder(order.getId()));
+        staff();
+        var ready = next(preparing, Order.Status.READY, false);
+        assertConflict(() -> inventory.deleteProduct("a"));
+        assertConflict(() -> next(ready, Order.Status.COMPLETED, false));
+        assertConflict(() -> next(ready, Order.Status.CANCELLED, true));
+        var completed = next(ready, Order.Status.COMPLETED, true);
+        assertThat(completed.getStatus()).isEqualTo(Order.Status.COMPLETED);
+        assertThat(completed.getPayment()).isEqualTo(Order.Payment.PAID);
+        assertThat(completed.getPaidAt()).isNotNull();
+        assertThat(completed.getPaidBy()).isEqualTo("operator");
+        assertThat(orders.workQueue("OPEN", 0)).isEmpty();
+        assertThat(orders.workQueue("COMPLETED", 0)).extracting(Order::getId).containsExactly(order.getId());
+        assertConflict(() -> next(completed, Order.Status.CANCELLED, false));
+        assertConflict(() -> next(completed, Order.Status.COMPLETED, true));
+        assertConflict(() -> orders.cancelOrder(order.getId()));
+        assertThat(stock("a")).isEqualTo(4);
+        assertThat(inventory.deleteProduct("a")).isTrue();
+        assertThat(orders.getOrder(order.getId()).getLines().get(0).name()).isEqualTo("Item");
+    }
+
+    @Test void staffCancellationRestoresAllUnitsOfAReadyOrderOnlyOnce() {
+        product("a", "4.50", 5);
+        var order = orders.checkout("user", pickup());
+        staff();
+        var preparing = next(order, Order.Status.PREPARING, false);
+        var ready = next(preparing, Order.Status.READY, false);
+        var cancelled = next(ready, Order.Status.CANCELLED, false);
+        assertThat(cancelled.getPayment()).isEqualTo(Order.Payment.VOID);
+        assertConflict(() -> next(ready, Order.Status.CANCELLED, false));
+        assertConflict(() -> next(cancelled, Order.Status.COMPLETED, true));
+        assertThat(stock("a")).isEqualTo(5);
+    }
+
+    @Test void paymentAndCancellationRaceHasOnlyOneWinner() throws Exception {
+        product("a", "4.50", 5);
+        var order = orders.checkout("user", pickup());
+        staff();
+        var ready = next(next(order, Order.Status.PREPARING, false), Order.Status.READY, false);
+        AtomicInteger action = new AtomicInteger();
+        var results = concurrently(2, () -> {
+            staff();
+            boolean cash = action.getAndIncrement() == 0;
+            var status = cash ? Order.Status.COMPLETED : Order.Status.CANCELLED;
+            try { retryAborted(() -> next(ready, status, cash)); return true; }
+            catch (ResponseStatusException e) { assertThat(e.getStatusCode().value()).isEqualTo(409); return false; }
+        });
+        assertThat(results).containsExactlyInAnyOrder(true, false);
+        var stored = orders.getOrder(order.getId());
+        if (stored.getStatus() == Order.Status.COMPLETED) {
+            assertThat(stored.getPayment()).isEqualTo(Order.Payment.PAID);
+            assertThat(stock("a")).isEqualTo(3);
+        } else {
+            assertThat(stored.getStatus()).isEqualTo(Order.Status.CANCELLED);
+            assertThat(stored.getPayment()).isEqualTo(Order.Payment.VOID);
+            assertThat(stock("a")).isEqualTo(5);
+        }
+    }
+
     @ParameterizedTest @ValueSource(strings = {"missing", "insufficient", "invalid-price"})
     void laterLineFailureRollsBackEarlierStockReservation(String failure) {
         product("a", "1.00", 5);

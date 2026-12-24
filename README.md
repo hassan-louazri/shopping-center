@@ -20,6 +20,16 @@ Open [127.0.0.1:5173](http://127.0.0.1:5173). Ctrl+C stops the web process, API 
 
 On another OS, supply Java 17, Maven 3.9+, the MongoDB 8 server and Bash with `wait -n` in PATH. The automated bootstrap is tested on Linux x86-64. Logs and caches live in `.shop/`. Optional local photography belongs in `store-frontend/static/images/` before the build. A fresh checkout uses original vector illustrations.
 
+## Try a sale
+
+1. Register a shop operator at [Create account](http://127.0.0.1:5173/sign-in?create=1). Use a test email and a fresh password.
+2. Leave the shop running. In a second terminal run `./scripts/admin` and enter that exact email. The command checks the local database process before granting the role. Sign out and back in to obtain staff permissions.
+3. In a private window, shop as a separate customer. Add a few pieces and go through checkout. Choose home delivery or free pickup. Registration preserves the bag.
+4. Open [Shop desk](http://127.0.0.1:5173/admin) in the staff window. Refresh the queue, open the order, arrange handoff by phone, start preparing and mark it ready.
+5. Confirm cash only after collecting it and handing over the goods. The order moves to Completed. Refresh the customer receipt to see the payment.
+
+No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. The bag remains on that browser when a session expires.
+
 ## Verify
 
 Stop the development processes first so the builds have exclusive use of the output directories.

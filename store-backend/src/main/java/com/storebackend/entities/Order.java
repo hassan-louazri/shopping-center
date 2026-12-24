@@ -1,6 +1,7 @@
 package com.storebackend.entities;
 
 import com.storebackend.models.Contact;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -19,10 +20,12 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 @NoArgsConstructor
 @Document(collection = "orders")
 @CompoundIndex(name = "history", def = "{'user': 1, 'createdAt': -1, '_id': -1}")
+@CompoundIndex(name = "queue", def = "{'status': 1, 'createdAt': 1, '_id': 1}")
 public class Order {
-    public enum Status { PLACED, CANCELLED }
+    public enum Status { PLACED, PREPARING, READY, COMPLETED, CANCELLED }
+    public static final List<Status> ACTIVE = List.of(Status.PLACED, Status.PREPARING, Status.READY);
     public enum Method { DELIVERY, PICKUP }
-    public enum Payment { DUE, VOID }
+    public enum Payment { DUE, PAID, VOID }
     public record Line(String id, String name, String image, int quantity,
                        @Field(targetType = FieldType.DECIMAL128) BigDecimal price) {}
 
@@ -32,7 +35,7 @@ public class Order {
     @Setter @Field(targetType = FieldType.DECIMAL128) private BigDecimal subtotal;
     @Setter @Field(targetType = FieldType.DECIMAL128) private BigDecimal shippingCost;
     // Missing status identifies legacy orders whose inventory was never reserved.
-    @Setter private Status status;
+    private Status status;
     @Version @Setter private Long version;
 
     private Instant createdAt;
@@ -42,6 +45,8 @@ public class Order {
     private Contact contact;
     private List<Line> lines;
     private Payment payment;
+    private Instant paidAt;
+    @JsonIgnore private String paidBy;
 
     public Order(String user, Map<String, Integer> products, BigDecimal subtotal, BigDecimal shippingCost) {
         this.user = user;
@@ -65,8 +70,24 @@ public class Order {
     }
 
     public void cancel() {
+        if (status == null || !ACTIVE.contains(status)) throw new IllegalStateException("Order cannot be cancelled");
         status = Status.CANCELLED;
         if (payment != null) payment = Payment.VOID;
+    }
+
+    /** A completed handoff and the cash receipt are one versioned write. */
+    public boolean advance(Status next, boolean cashReceived, String operator) {
+        if (method == null || payment != Payment.DUE || cashReceived != (next == Status.COMPLETED)) return false;
+        if (status == Status.PLACED && next == Status.PREPARING || status == Status.PREPARING && next == Status.READY) {
+            status = next;
+            return true;
+        }
+        if (status != Status.READY || next != Status.COMPLETED) return false;
+        status = Status.COMPLETED;
+        payment = Payment.PAID;
+        paidAt = Instant.now();
+        paidBy = operator;
+        return true;
     }
 
     public void setProducts(Map<String, Integer> products) {

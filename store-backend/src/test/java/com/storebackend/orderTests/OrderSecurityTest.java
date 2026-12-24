@@ -87,6 +87,23 @@ class OrderSecurityTest {
         verifyNoInteractions(mongo);
     }
 
+    @ParameterizedTest @ValueSource(strings = {"basic", "jwt"})
+    void customersCannotReadTheWorkQueueOrRecordPayment(String scheme) throws Exception {
+        var auth = authorization(scheme, "owner");
+        mvc.perform(get("/api/v1/orders").header("Authorization", auth)).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/v1/orders/other-order/status").with(csrf()).header("Authorization", auth)
+                .contentType("application/json").content("{\"status\":\"COMPLETED\",\"version\":0,\"cashReceived\":true}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(orders, mongo);
+    }
+
+    @Test void queueAndPaymentRequireAnAdministratorEvenOnUnauthenticatedRequests() throws Exception {
+        mvc.perform(get("/api/v1/orders")).andExpect(status().isUnauthorized());
+        mvc.perform(patch("/api/v1/orders/other-order/status").with(csrf()).contentType("application/json")
+                .content("{\"status\":\"READY\",\"version\":0}")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(orders, mongo);
+    }
+
     @ParameterizedTest @ValueSource(strings = {"missing", "basic", "bearer"})
     void authenticationErrorsUseProblemDetailsAndKeepChallenges(String kind) throws Exception {
         var request = get("/api/v1/orders/other-order");

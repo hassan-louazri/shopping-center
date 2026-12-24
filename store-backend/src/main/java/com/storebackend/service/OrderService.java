@@ -10,6 +10,9 @@ import com.storebackend.repository.ProductRepository;
 import com.storebackend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -62,6 +65,37 @@ public class OrderService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         authorize(order.getUser());
         return order;
+    }
+
+    public Page<Order> workQueue(String filter, int page) {
+        requireAdmin();
+        if (page < 0 || page > 10000) throw new BadRequestException("Invalid queue page");
+        boolean open = "OPEN".equals(filter);
+        var status = open ? Order.ACTIVE : List.of(Order.Status.valueOf(filter));
+        var sort = Sort.by(open ? Sort.Direction.ASC : Sort.Direction.DESC, "createdAt", "_id");
+        return orders.findByStatusIn(status, PageRequest.of(page, 20, sort));
+    }
+
+    public record Action(Long version, Order.Status status, boolean cashReceived) {}
+
+    @Transactional
+    public Order fulfill(String id, Action change) {
+        String admin = requireAdmin();
+        if (change == null || change.version == null || change.version < 0 || change.status == null) {
+            throw new BadRequestException("Current version and next status are required");
+        }
+        var order = getOrder(id);
+        if (!change.version.equals(order.getVersion())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order changed; refresh its version");
+        }
+        if (change.status == Order.Status.CANCELLED && !change.cashReceived && order.getStatus() != null
+                && Order.ACTIVE.contains(order.getStatus())) {
+            priceAndReserve(order.getProducts(), Map.of());
+            order.cancel();
+        } else if (!order.advance(change.status, change.cashReceived, admin)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid handoff or cash confirmation");
+        }
+        return orders.save(order);
     }
 
     @Transactional
@@ -211,5 +245,14 @@ public class OrderService {
                         || ("USER".equals(authority.getAuthority()) && authentication.getName().equals(userId)))) {
             throw new AccessDeniedException("Order access denied");
         }
+    }
+
+    private String requireAdmin() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getAuthorities().stream().noneMatch(a -> "ADMIN".equals(a.getAuthority()))) {
+            throw new AccessDeniedException("Shop staff only");
+        }
+        return authentication.getName();
     }
 }

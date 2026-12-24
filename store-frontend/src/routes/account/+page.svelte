@@ -18,6 +18,7 @@
       <div class="stack">
         <h2>My orders</h2>
         <p class="muted">{data.user.name} · {data.user.mail}</p>
+        {#if data.user.role === 'ADMIN'}<a class="button" href="/admin">Manage shop</a>{/if}
       </div>
       {#if data.total}
         <OrderList orders={data.orders} currency={data.shop.currency} page={data.page} total={data.total}/>
