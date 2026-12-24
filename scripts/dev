@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Start an isolated checkout on loopback. Verification uses its own database and ports.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+root=$PWD
+case "${1:-}" in
+  '') db=shop_dev; db_port=27078; api_port=8080; web_port=5173; mode=dev ;;
+  --verify) db="shop_test_$$"; db_port=27079; api_port=18080; web_port=15173; mode=test ;;
+  *) echo 'Usage: ./scripts/dev or ./scripts/check' >&2; exit 1 ;;
+esac
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number);
+  if (major < 22 || (major === 22 && minor < 17)) throw new Error("Use Node.js 22.17 or newer")'
+if [[ $(uname -sm) == 'Linux x86_64' ]]; then
+  ./scripts/bootstrap
+  export JAVA_HOME="$root/.shop/tools/jdk"
+  export PATH="$JAVA_HOME/bin:$root/.shop/tools/maven/bin:$root/.shop/tools/mongodb/bin:$PATH"
+fi
+for tool in java mvn mongod curl npm; do command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }; done
+
+state="$root/.shop/$mode"
+mkdir -p "$state/db"
+export HOST=127.0.0.1 PORT=$web_port ORIGIN="http://127.0.0.1:$web_port"
+export SHOP_API_URL="http://127.0.0.1:$api_port"
+export SPRING_MONGODB_URI="mongodb://127.0.0.1:$db_port/$db?replicaSet=shop-local"
+export ORDER_TEST_MONGODB_URI="mongodb://127.0.0.1:$db_port/?replicaSet=shop-local"
+unset RSA_PUBLIC_KEY RSA_PRIVATE_KEY RSA_GENERATE_EPHEMERAL_KEY SPRING_PROFILES_ACTIVE
+
+# Fail before a second instance can contact an unrelated service or mutate its database.
+for port in "$db_port" "$api_port" "$web_port"; do
+  if (: >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    echo "Port $port is busy. Stop the conflicting service before retrying." >&2
+    exit 1
+  fi
+done
+cd store-frontend
+if [[ $mode == test || ! -x node_modules/.bin/vite || ! -f node_modules/.package-lock.json || package-lock.json -nt node_modules/.package-lock.json ]]; then
+  npm ci --no-audit --no-fund
+fi
+if [[ $mode == test ]]; then
+  npm run check
+  npm test
+  npm run build
+  ./node_modules/.bin/playwright install chromium --only-shell
+fi
+
+mongo_pid='' api_pid='' web_pid=''
+cleanup() {
+  for pid in "$web_pid" "$api_pid" "$mongo_pid"; do
+    if [[ -n $pid ]]; then
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+    fi
+  done
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+mongod --bind_ip "$HOST" --port "$db_port" --dbpath "$state/db" --replSet shop-local \
+  --logpath "$state/mongo.log" --logappend --wiredTigerCacheSizeGB 0.4 --nounixsocket &
+mongo_pid=$!
+node scripts/local.mjs "$mode" "$db" "$mongo_pid"
+
+cd "$root/store-backend"
+goals=(-DskipTests package)
+if [[ $mode == test ]]; then goals=(verify); fi
+env -u SHOP_CURRENCY -u SHOP_PICKUP -u ORDER_SHIPPING_COST \
+  mvn -B -ntp "-Dmaven.repo.local=$root/.shop/maven-repository" "${goals[@]}"
+if [[ $mode == test ]]; then
+  export SHOP_CURRENCY=EUR SHOP_PICKUP='Test studio, by appointment' ORDER_SHIPPING_COST=4.50
+fi
+export SPRING_PROFILES_ACTIVE=dev RSA_GENERATE_EPHEMERAL_KEY=true
+java -jar target/store-backend-*.jar --server.address="$HOST" --server.port="$api_port" >"$state/api.log" 2>&1 &
+api_pid=$!
+
+wait_for() {
+  local pid=$1 url=$2 log=$3
+  for _ in {1..90}; do
+    if ! kill -0 "$pid" 2>/dev/null; then break; fi
+    if curl --noproxy '*' -fs --max-time 2 -o /dev/null "$url"; then return; fi
+    sleep 1
+  done
+  echo "Startup failed for $url. See $log." >&2
+  return 1
+}
+
+wait_for "$api_pid" "$SHOP_API_URL/api/v1/shop" "$state/api.log"
+cd "$root/store-frontend"
+if [[ $mode == test ]]; then
+  node dist >"$state/web.log" 2>&1 &
+  web_pid=$!
+  wait_for "$web_pid" "$ORIGIN/" "$state/web.log"
+  npm run test:e2e
+  node scripts/local.mjs clean "$db" "$mongo_pid"
+else
+  ./node_modules/.bin/vite dev --host "$HOST" --port "$PORT" --strictPort >"$state/web.log" 2>&1 &
+  web_pid=$!
+  wait_for "$web_pid" "$ORIGIN/" "$state/web.log"
+  echo "Orma is ready at $ORIGIN. Press Ctrl+C to stop the three local services."
+  wait -n "$web_pid" "$api_pid" "$mongo_pid" || true
+  echo "A service stopped unexpectedly. See $state/*.log." >&2
+  exit 1
+fi
