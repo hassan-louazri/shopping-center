@@ -108,3 +108,40 @@ test('a lost confirmation survives sign-out without exposing the receipt to anot
   await page.goto('/account');
   await expect(page.getByRole('link', { name: /Studio pickup/ })).toHaveCount(1);
 });
+
+test('comparing pickup and delivery preserves the edited address through to the receipt', async ({ page }) => {
+  await createCustomer(page);
+  await page.getByLabel('Country').selectOption('Japan');
+  await page.getByLabel('Delivery address').fill('22 Sample Street, Tokyo');
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByText('Contact details saved.')).toBeVisible();
+
+  await addItem(page, 'Miro Walnut Tray');
+  await page.goto('/checkout');
+  await expect(page.getByLabel('Delivery address')).toHaveValue('22 Sample Street, Tokyo');
+  await page.getByLabel('Country').selectOption('Morocco');
+  await page.getByLabel('Delivery address').fill('14 Example St, Rabat');
+  await page.getByRole('link', { name: /Studio pickup/ }).click();
+  await expect(page.getByLabel('Delivery address')).toHaveCount(0);
+  await page.getByRole('link', { name: /Home delivery/ }).click();
+  await expect(page.getByLabel('Delivery address')).toHaveValue('14 Example St, Rabat');
+  await expect(page.getByLabel('Country')).toHaveValue('Morocco');
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByText('14 Example St, Rabat, Morocco')).toBeVisible();
+  await page.goto('/account');
+  await expect(page.getByLabel('Delivery address')).toHaveValue('22 Sample Street, Tokyo');
+});
+
+test('switching accounts during pickup discards the previous delivery draft', async ({ page, context }) => {
+  await createCustomer(page);
+  await addItem(page, 'Miro Walnut Tray');
+  await page.goto('/checkout');
+  await page.getByLabel('Country').selectOption('Morocco');
+  await page.getByLabel('Delivery address').fill('14 Example St, Rabat');
+  await page.getByRole('link', { name: /Studio pickup/ }).click();
+  await expect(page).toHaveURL('/checkout?method=PICKUP');
+  await createCustomer(await context.newPage());
+  await page.getByRole('link', { name: /Home delivery/ }).click();
+  await expect(page.getByLabel('Delivery address')).toHaveValue('');
+  await expect(page.getByLabel('Country')).toHaveValue('');
+});
