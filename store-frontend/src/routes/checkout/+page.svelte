@@ -23,7 +23,7 @@
   {#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
   <form method="POST" class="split" onsubmit={() => busy = true}>
     <input type="hidden" name="requestId" value={data.requestId} />
-    <input type="hidden" name="buyer" value={data.user.id} />
+    <input type="hidden" name="account" value={data.user.id} />
     <input type="hidden" name="offer" value={JSON.stringify(data.offer)} />
     <div class="stack">
       <h2>How will you receive your order?</h2>

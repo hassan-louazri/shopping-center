@@ -28,6 +28,7 @@
 <div class="split">
   {#key item?.id}
     <form method="POST" action="?/save" class="stack">
+      <input type="hidden" name="account" value={data.operatorId} />
       <input type="hidden" name="version" value={version} />
       <label>Product name<input name="name" defaultValue={values?.name || ''} required maxlength="120" /></label>
       <label>Category
@@ -57,6 +58,7 @@
       <details>
         <summary class="error underline">Remove product</summary>
         <form method="POST" action="?/remove" class="stack">
+          <input type="hidden" name="account" value={data.operatorId} />
           <p>Remove {item.name} from the catalog permanently. To keep it listed as sold out, set stock to zero instead.</p>
           <input type="hidden" name="version" value={version} />
           <button class="button outline" name="confirm" value="yes" disabled={conflict}>Confirm removal</button>

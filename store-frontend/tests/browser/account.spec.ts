@@ -1,6 +1,32 @@
 import { test, expect } from '@playwright/test';
 import { changeRole, createCustomer, createStaff, login } from './accounts.ts';
 
+test('an old tab cannot save contact details or place an order on a different account', async ({ page, context }) => {
+  await createCustomer(page);
+  const checkout = await context.newPage();
+  await checkout.goto('/product/10-tray');
+  await checkout.getByRole('button', { name: 'Add to bag' }).click();
+  await checkout.getByRole('link', { name: 'Checkout' }).click();
+  await checkout.getByRole('link', { name: /Studio pickup/ }).click();
+  await expect(checkout).toHaveURL(/method=PICKUP/);
+  const privateName = 'First customer';
+  await page.getByLabel('Full name').fill(privateName);
+  await checkout.getByLabel('Full name').fill(privateName);
+
+  const second = await context.newPage();
+  const { email } = await createCustomer(second);
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByRole('alert')).toContainText('account changed');
+  await expect(page.getByLabel('Full name')).toHaveValue('Alex Reed');
+  await checkout.getByRole('button', { name: 'Place order' }).click();
+  await expect(checkout.getByRole('alert')).toContainText('account changed');
+  await expect(checkout.getByLabel('Full name')).toHaveValue('Alex Reed');
+  await second.reload();
+  await expect(second.getByText(email, { exact: false })).toBeVisible();
+  await expect(second.getByLabel('Full name')).toHaveValue('Alex Reed');
+  await expect(second.getByText('You haven’t placed an order yet.')).toBeVisible();
+});
+
 test('a demoted operator loses access on the next shop request', async ({ page, context }) => {
   const email = await createStaff(page);
   await changeRole(email, 'USER');

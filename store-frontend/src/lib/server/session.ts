@@ -1,4 +1,4 @@
-import { error, redirect, type RequestEvent } from '@sveltejs/kit';
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { destination, type Profile } from '#lib/account.ts';
 import { request } from './api.ts';
 
@@ -55,4 +55,11 @@ export async function profile(event: RequestEvent, admin = false): Promise<Profi
   const user: Profile = await result.json();
   if (admin && user.role !== 'ADMIN') error(403, 'Shop staff only.');
   return user;
+}
+
+// Tabs share the session cookie. Reject old forms before echoing data or submitting a write.
+export async function checkAccount(event: RequestEvent, form: FormData) {
+  if (form.get('account') !== (await profile(event)).id) {
+    return fail(409, { accountChanged: true, message: 'Your account changed. Review the current details before continuing.' });
+  }
 }

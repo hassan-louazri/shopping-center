@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { field } from '#lib/account.ts';
 import { validId } from '#lib/bag.ts';
 import { receipt } from '#lib/server/orders.ts';
-import { authenticated } from '#lib/server/session.ts';
+import { authenticated, checkAccount } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async event => ({
@@ -14,6 +14,8 @@ export const actions = {
     const { id } = event.params;
     if (!validId(id)) error(404, 'Order not found.');
     const form = await event.request.formData();
+    const conflict = await checkAccount(event, form);
+    if (conflict) return conflict;
     const status = field(form, 'status');
     const version = field(form, 'version');
     const cashReceived = field(form, 'cash') === 'yes';

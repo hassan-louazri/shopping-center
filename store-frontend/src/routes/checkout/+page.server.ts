@@ -6,7 +6,7 @@ import { contactError, contactFields, field } from '#lib/account.ts';
 import { quote, validRequestId, type Order } from '#lib/orders.ts';
 import { read } from '#lib/server/api.ts';
 import { items } from '#lib/server/bag.ts';
-import { authenticated, cookieOptions, profile } from '#lib/server/session.ts';
+import { authenticated, checkAccount, cookieOptions, profile } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 function confirmed(event: RequestEvent, id: string): never {
@@ -45,14 +45,15 @@ export const actions = {
     const form = await event.request.formData();
     const requestId = field(form, 'requestId');
     if (!validRequestId(requestId) || requestId !== event.cookies.get('checkout')) redirect(303, '/bag');
-    const user = await profile(event);
+    const conflict = await checkAccount(event, form);
+    if (conflict) return conflict;
     const method = event.url.searchParams.get('method') === 'PICKUP' ? 'PICKUP' : 'DELIVERY';
     const contact = contactFields(form, method === 'PICKUP');
     const message = contactError(contact, method === 'DELIVERY');
     if (message) return fail(400, { message, contact });
     const [lines, shop] = await Promise.all([items(event.cookies), read<Shop>('shop')]);
     const offer = quote(lines, shop, method);
-    if (field(form, 'buyer') !== user.id || !canOrder(lines) || field(form, 'offer') !== JSON.stringify(offer)) {
+    if (!canOrder(lines) || field(form, 'offer') !== JSON.stringify(offer)) {
       return fail(409, { message: 'Your checkout changed. Review these details before placing your order.', contact });
     }
     const result = await authenticated(event, 'orders/checkout', {

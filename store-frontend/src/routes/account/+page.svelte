@@ -32,6 +32,7 @@
       {#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
       {#if form?.saved}<p role="status" class="alert success">Contact details saved.</p>{/if}
       <form class="stack" method="POST" action="?/contact">
+        <input type="hidden" name="account" value={data.user.id} />
         <ContactFields countries={data.countries} contact={form?.contact ?? data.user} />
         <button class="button">Save details</button>
       </form>
