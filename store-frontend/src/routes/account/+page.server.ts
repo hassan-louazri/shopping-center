@@ -19,7 +19,8 @@ export const actions = {
     const message = contactError(contact);
     if (message) return fail(400, { message, contact });
     const result = await authenticated(event, 'users/me/contact', { method: 'PUT', body: JSON.stringify(contact) });
-    if (!result.ok) return fail(400, { message: 'Couldn’t save your details. Check the fields and try again.', contact });
+    if (result.status === 400) return fail(400, { message: 'Check your contact details and try again.', contact });
+    if (!result.ok) return fail(503, { message: 'Couldn’t confirm your changes. Reload to check your profile.', contact });
     return { saved: true };
   },
   logout: ({ cookies }) => {
