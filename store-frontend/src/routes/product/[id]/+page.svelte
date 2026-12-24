@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { shoppingForm } from '#lib/shopping.ts';
   import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
   import Truck from '@lucide/svelte/icons/truck';
   import Store from '@lucide/svelte/icons/store';
@@ -39,7 +39,7 @@
         <p role="status" class="error">Sold out</p>
       {/if}
       {#if form?.message}<p role="alert" class="alert">{form.message} <a class="underline" href="/bag">View bag</a></p>{/if}
-      <form method="POST" action="?/changeBag" {@attach enhance()} class="inline">
+      <form method="POST" action="?/changeBag" {@attach shoppingForm} class="inline">
         <input type="hidden" name="id" value={item.id} />
         {#if item.quantity}
           <label>

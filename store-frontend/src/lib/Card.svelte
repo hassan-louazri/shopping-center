@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { shoppingForm } from '#lib/shopping.ts';
   import Plus from '@lucide/svelte/icons/plus';
   import { money, productUrl, type Product } from './catalog.ts';
   import Save from './Save.svelte';
@@ -19,7 +19,7 @@
       <p>{money(product.price, currency)}</p>
     </div>
     {#if product.quantity}
-      <form method="POST" action="?/changeBag" {@attach enhance()}>
+      <form method="POST" action="?/changeBag" {@attach shoppingForm}>
         <input type="hidden" name="id" value={product.id} />
         <button class="icon" name="intent" value="add" aria-label={'Add ' + product.name + ' to bag'}><Plus /></button>
       </form>
