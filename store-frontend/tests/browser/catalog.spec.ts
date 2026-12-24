@@ -1,5 +1,22 @@
 import { test, expect } from '@playwright/test';
 
+test('mobile navigation stays usable without client scripting', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+  try {
+    await page.goto('/');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('button')).toHaveCount(0);
+    await expect(header.getByRole('link', { name: 'My account' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Journal' })).toBeVisible();
+    await expect(header.getByRole('link', { name: /Saved pieces/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await header.getByRole('link', { name: 'Shop all' }).click();
+    await expect(page.getByLabel('Search products')).toBeVisible();
+  } finally {
+    await page.close();
+  }
+});
+
 test('browse, search, save, change quantities and remove an item', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
