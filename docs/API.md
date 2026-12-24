@@ -59,3 +59,15 @@ Use `POST /api/v1/orders/checkout` with a bearer token. The authenticated subjec
 For `DELIVERY`, omit pickup, send the displayed delivery charge and include both contact.country and contact.address. For `PICKUP`, omit both address fields and supply the displayed pickup instructions. Maximum 20 products and 99 units of each. Prices, names, fees and currency represent the customer's quote. Spring computes the actual receipt inside the stock transaction. Any discrepancy rolls back all changes. A checkout receipt cannot be replaced with the legacy order PUT.
 
 An owner or administrator can read a receipt, list a buyer's history at `GET /api/v1/users/{id}/orders?page=0` (20 per page, newest first, total in `X-Total-Count`) and cancel a newly placed order via `DELETE /api/v1/orders/{id}`. Cancellation restores stock once and records a void payment. Existing order history blocks account deletion. The original basket API remains available for established clients. See [inventory semantics](../store-backend/ORDERS.md).
+
+## Fulfillment
+
+Staff use `GET /api/v1/orders?status=OPEN&page=0`. The open queue shows the oldest outstanding orders first. An exact status filter shows the most recent matches first, including completed or cancelled history. Each response has up to 20 records and a total count in `X-Total-Count`.
+
+`PATCH /api/v1/orders/{id}/status` takes the expected version and the requested next status. Only an administrator can progress an order. The normal sequence is PLACED → PREPARING → READY → COMPLETED. To record the handoff of a ready order at version 2, use
+
+```json
+{"version":2,"status":"COMPLETED","cashReceived":true}
+```
+
+Only completion accepts cash confirmation. It updates payment to PAID and records the time and operator ID in the same transaction. The operator ID stays private. Use CANCELLED before completion to void the payment and restore stock. A stale version or an illegal transition returns 409. Do not retry with an incremented version without reviewing the receipt.

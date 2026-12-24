@@ -106,7 +106,7 @@ public class ProductService {
         requireId(id);
         Product product = products.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
-        if (mongo.exists(Query.query(Criteria.where("status").is(Order.Status.PLACED)
+        if (mongo.exists(Query.query(Criteria.where("status").in(Order.ACTIVE)
                 .and("products." + id).exists(true)), Order.class)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Product is reserved by an active order");
         }
