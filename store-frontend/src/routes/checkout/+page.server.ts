@@ -1,4 +1,4 @@
-import { error, fail, redirect } from '@sveltejs/kit';
+import { error, fail, isHttpError, redirect } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { canOrder, parseBag } from '#lib/bag.ts';
 import type { Shop } from '#lib/catalog.ts';
@@ -21,10 +21,15 @@ export const load = (async event => {
   let requestId = event.cookies.get('checkout');
   if (requestId && validRequestId(requestId)) {
     // A response may have been lost after the transaction committed, even for the last item in stock.
-    const result = await authenticated(event, 'orders/co-' + requestId);
+    const result = await authenticated(event, 'orders/co-' + requestId).catch(cause => {
+      if (isHttpError(cause, 403)) accountConflict();
+      throw cause;
+    });
     if (result.ok) {
       const order: Order = await result.json();
-      if (order.user === user.id) confirmed(event, order.id);
+      // A staff account can read another buyer's order but cannot claim it.
+      if (order.user !== user.id) accountConflict();
+      confirmed(event, order.id);
     }
     if (result.status !== 404) error(503, 'Check your orders before submitting this bag again.');
   } else {
@@ -39,6 +44,10 @@ export const load = (async event => {
   const shop = await read<Shop>('shop');
   return { user, requestId, lines, countries, shop, offer: quote(lines, shop, method) };
 }) satisfies PageServerLoad;
+
+function accountConflict(): never {
+  error(409, 'Sign back in with the original account to check this order, or edit the bag to start a new purchase.');
+}
 
 export const actions = {
   default: async event => {

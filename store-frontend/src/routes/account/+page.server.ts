@@ -27,8 +27,8 @@ export const actions = {
     return { saved: true };
   },
   logout: ({ cookies }) => {
+    // The checkout ID belongs to the device bag. A lost receipt must survive sign-out.
     cookies.delete('session', { path: '/' });
-    cookies.delete('checkout', { path: '/' });
     redirect(303, '/');
   }
 } satisfies Actions;
