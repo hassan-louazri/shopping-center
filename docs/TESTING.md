@@ -49,3 +49,5 @@ Maven alone skips the database suite without `ORDER_TEST_MONGODB_URI`. See [tran
 Startup logs are `.shop/dev/{api,web,mongo}.log` and `.shop/test/{api,web,mongo}.log`. Maven reports go to `store-backend/target/surefire-reports/`. Browser failure reports go to `store-frontend/test-results/`. These locations are local and ignored. Keep logs private and redact customer information and credentials before sharing diagnostics.
 
 If a check fails, use the first failing assertion or startup exception. Review process and port ownership before retrying. A busy checkout indicates another launch is using the build outputs. Wait for it to finish or stop it with Ctrl+C. Never discard a database or remove its lock file to bypass a startup failure.
+
+Keep the workstation awake during browser tests. One local run paused for over 11 minutes mid-scenario. The operator's five-minute session expired and the next edit correctly redirected to sign-in. The unchanged suite passed on an uninterrupted run. For real orders, verify the latest receipt before retrying any interrupted action.
