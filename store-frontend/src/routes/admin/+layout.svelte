@@ -10,6 +10,7 @@
     <p class="inline"><Store /> <span class="kicker">Shop desk</span></p>
     <nav aria-label="Shop management">
       <a href="/admin" aria-current={!page.url.pathname.startsWith('/admin/products') ? 'page' : undefined}>Orders</a>
+      <a href="/admin/products" aria-current={page.url.pathname.startsWith('/admin/products') ? 'page' : undefined}>Products</a>
     </nav>
     <a class="underline" href="/account">{data.operator}</a>
   </div>
