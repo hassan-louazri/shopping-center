@@ -18,11 +18,18 @@ if command -v flock >/dev/null; then
   flock -n 9 || { echo 'This checkout is busy. Stop dev or check before starting another run.' >&2; exit 1; }
 fi
 if [[ $(uname -sm) == 'Linux x86_64' ]]; then
-  ./scripts/bootstrap
+  if [[ $mode == test ]]; then
+    ./scripts/bootstrap --database-tools
+    export PATH="$root/.shop/tools/database-tools/bin:$PATH"
+  else
+    ./scripts/bootstrap
+  fi
   export JAVA_HOME="$root/.shop/tools/jdk"
   export PATH="$JAVA_HOME/bin:$root/.shop/tools/maven/bin:$root/.shop/tools/mongodb/bin:$PATH"
 fi
-for tool in java mvn mongod curl npm; do command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }; done
+tools=(java mvn mongod curl npm)
+if [[ $mode == test ]]; then tools+=(jar mongodump mongorestore); fi
+for tool in "${tools[@]}"; do command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }; done
 
 state="$root/.shop/$mode"
 mkdir -p "$state/db"
@@ -144,7 +151,7 @@ if [[ $mode == test ]]; then
   echo 'Verified private probes, safe packaging and customer guidance during an API outage.'
   stop "$web_pid"
   web_pid=''
-  node scripts/local.mjs clean "$db" "$mongo_pid"
+  node scripts/local.mjs verify-restore "$db" "$mongo_pid"
 else
   ./node_modules/.bin/vite dev --host "$HOST" --port "$PORT" --strictPort >"$state/web.log" 2>&1 &
   web_pid=$!

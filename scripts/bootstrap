@@ -3,6 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
+if [[ $# -gt 1 || ( $# == 1 && $1 != --database-tools ) ]]; then
+  echo 'Usage: ./scripts/bootstrap [--database-tools]' >&2
+  exit 1
+fi
 if [[ $(uname -sm) != 'Linux x86_64' ]]; then
   echo 'Install JDK 17, Maven 3.9 and MongoDB 8 for this platform and use the manual setup.' >&2
   exit 1
@@ -35,4 +39,9 @@ install_archive maven https://repo.maven.apache.org/maven2/org/apache/maven/apac
     4b7195b6a4f5c81af4c0212677a32ee8143643401bc6e1e8412e6b06ea82beac mvn
 install_archive mongodb https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel93-8.0.40.tgz \
     acc29ddf4c77be4a322e8a2d81897559678f1d0694546567f9dc6e1820ebbb55 mongod
+if [[ ${1:-} == --database-tools ]]; then
+  install_archive database-tools https://fastdl.mongodb.org/tools/db/mongodb-database-tools-rhel93-x86_64-100.20.1.tgz \
+      8f87c72d896323d203cfc4355a7f8add274c16baf53aeea1de3882b77fb8603f mongodump
+  test -x .shop/tools/database-tools/bin/mongorestore
+fi
 echo 'Verified local Java, Maven and MongoDB tools in .shop/tools.'
