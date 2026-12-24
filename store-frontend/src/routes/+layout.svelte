@@ -115,7 +115,7 @@
   .skip { position: absolute; left: -100vw; padding: 12px; background: white; z-index: 5; }
   .skip:focus { left: 1rem; }
   .notice, .top, .controls, header nav, .search, .footer { display: flex; align-items: center; }
-  .notice { justify-content: center; gap: 10px; min-height: 34px; background: var(--pine); color: var(--paper); font-size: .795rem; letter-spacing: .02em; }
+  .notice { justify-content: center; gap: 10px; min-height: 34px; padding: 4px 10px; background: var(--pine); color: var(--paper); font-size: .795rem; letter-spacing: .02em; text-align: center; }
   .notice span { margin-inline: 2px; }
   header { position: relative; z-index: 3; border-bottom: 1px solid var(--line); }
   .top { min-height: 82px; justify-content: space-between; gap: 24px; }
@@ -156,5 +156,16 @@
     .search :global(> svg) { display: none; }
     .footer { display: grid; grid-template-columns: 1fr 1fr; padding-block: 42px; gap: 32px 20px; }
     .footer div { grid-column: 1 / -1; }
+  }
+  @media (scripting: none) {
+    header button.icon { display: none; }
+  }
+  @media (scripting: none) and (max-width: 1000px) {
+    .top { flex-wrap: wrap; padding-top: 10px; }
+    header nav { display: flex; flex-wrap: wrap; flex-basis: 100%; position: static; order: 1; box-shadow: none; padding: 0 0 10px; gap: 0 18px; }
+    header nav a { border: none; padding-block: 7px; }
+  }
+  @media (scripting: none) and (min-width: 621px) {
+    header nav .mobile-only { display: none; }
   }
 </style>
