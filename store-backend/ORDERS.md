@@ -16,7 +16,9 @@ Use [checkout and fulfillment](../docs/API.md#checkout-and-receipts) for new cli
 
 Both account deletion and checkout write the same user document. This prevents deletion from racing an order into existence without an owner. A stored order, including a cancellation, blocks account deletion. The `ordersPlaced` counter is a write guard. Use order records for reporting.
 
-MongoDB stores new monetary fields as Decimal128. Java uses BigDecimal and rejects values that would require fractional-cent rounding. Available stock is an integer. Reservations update it with conditional increments and a version bump in sorted product-ID order. The service checks both overselling and integer overflow on release. Total equals subtotal plus one flat delivery fee, or subtotal alone at pickup.
+MongoDB stores new monetary fields as Decimal128. Java uses BigDecimal and rejects values that would require fractional-cent rounding. Both new catalog prices and the configured delivery fee are capped at 9,999,999.99. Together with checkout quantity limits, this keeps the web quote within safe integer cents. Total equals subtotal plus one flat delivery fee, or subtotal alone at pickup.
+
+Available stock is an integer. Reservations update it with conditional increments and a version bump in sorted product-ID order. The service checks both overselling and integer overflow on release.
 
 ## Original API clients and existing records
 

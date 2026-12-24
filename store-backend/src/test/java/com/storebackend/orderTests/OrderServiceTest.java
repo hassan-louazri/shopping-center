@@ -45,6 +45,23 @@ class OrderServiceTest {
     }
     @AfterEach void clearAuthentication() { SecurityContextHolder.clearContext(); }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"-1", "0.001", "10000000.00", "90071992547409.93"})
+    void invalidDeliveryChargesPreventStartup(String amount) {
+        assertThatIllegalArgumentException().isThrownBy(() ->
+                new OrderService(orders, products, users, mongo, new BigDecimal(amount), "EUR", "Desk"))
+                .withMessageContaining("Shipping cost");
+    }
+
+    @Test void maximumDeliveryChargeKeepsExactCents() {
+        service = new OrderService(orders, products, users, mongo, new BigDecimal("9999999.990"), "EUR", "Desk");
+        when(users.recordOrder("user")).thenReturn(1L);
+        product("a", "0.02", 1);
+        successfulWrites();
+        Order order = service.newOrder(new OrderDTO("user", Map.of("a", 1)));
+        assertThat(order.getTotal()).isEqualByComparingTo("10000000.01");
+    }
+
     @Test void calculatesDecimalTotalsAndReservesInventory() {
         when(users.recordOrder("user")).thenReturn(1L);
         product("a", "0.10", 3);
