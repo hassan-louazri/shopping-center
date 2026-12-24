@@ -4,7 +4,7 @@ Start with the [local sale walkthrough](../README.md#try-a-sale) and [verificati
 
 ## Before a pilot
 
-1. Choose the shop name, currency, service area, flat delivery fee, pickup instructions and contact channel. Replace the demo content, journal, policies and photos. Only list goods and destinations the operator can serve. The country list validates addresses and does not restrict a shipping zone.
+1. Choose the shop name, currency, service area, flat delivery fee, pickup instructions and contact channel. Replace the demo content, journal, policies and photos. Only list goods and destinations the operator can serve. Set `SHOP_DELIVERY_COUNTRIES` and verify the public list at `/delivery`. Staff must still check local coverage and address accuracy.
 2. Confirm how staff will handle missed deliveries, cancellations, returns, taxes and customer data retention. Set a recovery point and downtime target. The software records full cash payments at handoff. It has no automated refunds, tax calculation, email, SMS or carrier service.
 3. Provision an authenticated, backed-up MongoDB replica set. Restrict network and database access to the shop. Enable TLS for network connections. Use separate accounts for the API, backups, restoration and staff provisioning. The API needs transactions and index creation in its database. Preflight duplicates on `users.mail` and `products.name` and reconcile any [legacy orders](../store-backend/ORDERS.md#original-api-clients-and-existing-records).
 4. Provision fresh external [signing keys](../store-backend/JWT_KEYS.md). The old key is in repository history. Never use development keys, credentials or the development database for customer data.
@@ -36,6 +36,7 @@ Supply secrets through the service manager or secret store. The example [Spring 
 | `SPRING_MONGODB_URI` | Authenticated URI with explicit database name, replica set and TLS settings. Include `serverSelectionTimeoutMS=2000` to match the local launcher. Adjust to the cluster and failover policy. Use a separate test cluster for tests. |
 | `RSA_PRIVATE_KEY` and `RSA_PUBLIC_KEY` | Matching external PEM files identified by `file:` URIs. Leave ephemeral generation disabled. |
 | `SHOP_CURRENCY` | One two-decimal currency code, for example `EUR`. Prices are stored without a per-product currency. Changing this setting does not convert the catalog. |
+| `SHOP_DELIVERY_COUNTRIES` | Comma-separated ISO 3166-1 alpha-2 codes such as `MA,FR`. Omitted or `*` allows all countries. An empty value, unknown code or empty entry fails startup. Applies to new delivery checkouts only. Restart Spring to change it. |
 | `SHOP_PICKUP` | Public, nonblank location or collection instructions. Never put a private access code here. |
 | `ORDER_SHIPPING_COST` | Flat fee from 0 to 9,999,999.99 in whole cents, for example `4.50`. Pickup is free. |
 | `API_BIND` and `SERVER_PORT` | Default to `127.0.0.1` and `8080` in prod. Only expose the API to the web service and monitoring. |
@@ -112,6 +113,6 @@ sha256sum --check SHA256SUMS &&
     --gzip --archive=shop.archive.gz --nsFrom='shop.*' --nsTo='shop_restore.*'
 ```
 
-2. Compare document counts and indexes, especially unique mail and product names. Check recent receipts, payment times, open reservations, available stock, account access and the queue against the cutoff. Verify the correct currency, media and pickup details. Run smoke checks on a disposable copy.
+2. Compare document counts and indexes, especially unique mail and product names. Check recent receipts, payment times, open reservations, available stock, account access and the queue against the cutoff. Verify the correct currency, media, delivery countries and pickup details. Run smoke checks on a disposable copy.
 3. For a real recovery, keep traffic drained. Preserve the failed database and capture post-cutoff changes. Reconcile sales, cancellations and physical cash since the backup with staff before accepting writes. Prevent two active writers on different copies.
 4. Point the API at the approved restored database. Verify both probes, the public origin, sign-in and the shop desk. Reopen gradually and monitor mismatches. Record actual recovery time and data loss against targets. Keep the former database isolated until the operator signs off.

@@ -8,7 +8,8 @@ For registration, first GET `/api/v1/shop`. Send the resulting `XSRF-TOKEN` cook
 
 | Method | Path | Access and meaning |
 | --- | --- | --- |
-| GET | `/api/v1/shop/countries` | Public. Supported delivery country names in English, including UK and USA aliases. |
+| GET | `/api/v1/shop/countries` | Public. Profile country names in English, including UK and USA aliases. |
+| GET | `/api/v1/shop/countries?delivery=true` | Public. Allowed delivery names for checkout. Pass the displayed name in `contact.country`. |
 | POST | `/api/v1/users?profile=basic` | Anonymous with CSRF protection. Requires name, phone, mail and password. Both address and country may be omitted. |
 | POST | `/api/v1/users` | The original registration contract also requires country and address. |
 | POST | `/token` | URL-encoded username (exact email) and password in the request body. Returns a five-minute accessToken. |
@@ -61,7 +62,7 @@ Use `POST /api/v1/orders/checkout` with a bearer token. The authenticated subjec
 }
 ```
 
-For `DELIVERY`, omit pickup, send the displayed delivery charge and include both contact.country and contact.address. For `PICKUP`, omit both address fields and supply the displayed pickup instructions. Maximum 20 products and 99 units of each. Prices, names, fees and currency represent the customer's quote. Spring computes the actual receipt inside the stock transaction. Any discrepancy rolls back all changes. A checkout receipt cannot be replaced with the legacy order PUT.
+For `DELIVERY`, omit pickup, send the displayed delivery charge and include both contact.country and contact.address. A new checkout with an unsupported destination returns 400 before reserving stock. An identical replay of a completed request returns its original receipt even if delivery coverage changed. For `PICKUP`, omit both address fields and supply the displayed pickup instructions. Maximum 20 products and 99 units of each. Prices, names, fees and currency represent the customer's quote. Spring computes the actual receipt inside the stock transaction. Any discrepancy rolls back all changes. A checkout receipt cannot be replaced with the legacy order PUT.
 
 An owner or administrator can read a receipt, list a buyer's history at `GET /api/v1/users/{id}/orders?page=0` (20 per page, newest first, total in `X-Total-Count`) and cancel a newly placed order via `DELETE /api/v1/orders/{id}`. Cancellation restores stock once and records a void payment. Existing order history blocks account deletion. The original basket API remains available for established clients. See [inventory semantics](../store-backend/ORDERS.md).
 
