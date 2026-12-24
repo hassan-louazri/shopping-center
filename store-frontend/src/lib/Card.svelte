@@ -8,7 +8,7 @@
 </script>
 
 <article>
-  <a class="image" href={productUrl(product.id)} aria-label={'View ' + product.name}>
+  <a class="image" href={productUrl(product.id)} aria-label={'View ' + product.name + (product.quantity ? '' : ', Sold out')}>
     <ProductImage image={product.image} />
     {#if !product.quantity}<span>Sold out</span>{/if}
   </a>
