@@ -37,7 +37,7 @@ Supply secrets through the service manager or secret store. The example [Spring 
 | `RSA_PRIVATE_KEY` and `RSA_PUBLIC_KEY` | Matching external PEM files identified by `file:` URIs. Leave ephemeral generation disabled. |
 | `SHOP_CURRENCY` | One two-decimal currency code, for example `EUR`. Prices are stored without a per-product currency. Changing this setting does not convert the catalog. |
 | `SHOP_PICKUP` | Public, nonblank location or collection instructions. Never put a private access code here. |
-| `ORDER_SHIPPING_COST` | Flat, nonnegative delivery fee, for example `4.50`. Pickup is free. |
+| `ORDER_SHIPPING_COST` | Flat fee from 0 to 9,999,999.99 in whole cents, for example `4.50`. Pickup is free. |
 | `API_BIND` and `SERVER_PORT` | Default to `127.0.0.1` and `8080` in prod. Only expose the API to the web service and monitoring. |
 
 | Node setting | Example value and behavior |

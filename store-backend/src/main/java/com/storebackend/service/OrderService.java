@@ -54,9 +54,12 @@ public class OrderService {
         this.mongo = mongo;
         this.currency = currency;
         this.pickup = pickup;
+        // Use the same ceiling as catalog prices so web quotes preserve cents.
+        if (shippingCost.signum() < 0 || shippingCost.compareTo(new BigDecimal("9999999.99")) > 0
+                || shippingCost.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Shipping cost must be 0 to 9999999.99 in whole cents");
+        }
         this.shippingCost = shippingCost.setScale(2, RoundingMode.UNNECESSARY);
-        if (shippingCost.signum() < 0) throw new IllegalArgumentException("Shipping cost cannot be negative");
-        new Decimal128(this.shippingCost);
     }
 
     public Order getOrder(String id) {
