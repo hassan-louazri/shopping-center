@@ -10,7 +10,8 @@ The main correctness constraint is that every unit is reserved once and returned
 
 ## Verification notes
 
-- The interrupted run at `549b245` finished with 289 Java, 10 Node and 18 browser tests. It also finished the API outage and database restore checks. A fresh index checkout at `d441293` passed 297 Java, 12 Node and 20 browser tests. The last application change at `741c281` added checkout recovery after sign-in. See [current acceptance](ROADMAP.md) and [how to repeat the checks](TESTING.md).
+- Milestone 6 used a fresh `git archive` of `42b9743` with shared tool and dependency caches. The local `./scripts/check` passed 306 Java, 12 Node and 30 browser tests, database restart, API outage and archive restoration. The application tree at integration merge `3dee31f` matched that snapshot. An earlier ad hoc run using Vite dev instead of the packaged server failed the delayed-script and stale-quote scenarios. Both passed unchanged in the packaged runs. Use the packaged harness for browser acceptance.
+- The interrupted run at `549b245` finished with 289 Java, 10 Node and 18 browser tests. It also finished the API outage and database restore checks. A fresh index checkout at `d441293` passed 297 Java, 12 Node and 20 browser tests. The Milestone 5 application change at `741c281` added checkout recovery after sign-in. See [current acceptance](ROADMAP.md) and [how to repeat the checks](TESTING.md).
 - The clean builds used a new empty directory, the committed index, verified file contents and executable modes, and shared dependency caches. No previous build output, local photos or development data were copied into the production-profile runs. The pinned archives were verified, npm ran a locked install and Maven compiled the Java sources. Synthetic users, orders and operator permissions were isolated to loopback tests.
 - A separate development smoke test used the local photos and alternate loopback ports because the main checkout already had a running shop. It verified startup, search, creation and promotion of a new account via `./scripts/admin`, sign-out, operator sign-in, the desk, rejection of a second launcher and orderly shutdown.
 - The standalone release smoke test used a jar, `dist/` and `package.json` without source or installed Node packages. It served the catalog through Spring with a URI-selected database. Removing MongoDB left liveness up while readiness and the storefront returned 503 in about two seconds with the documented selection timeout. Both recovered after the database restarted. Five invalid Node configurations stopped before listening.
@@ -20,7 +21,7 @@ The main correctness constraint is that every unit is reserved once and returned
 
 | Area | Before accepting customers |
 | --- | --- |
-| Product and operations | Replace Orma, sample products, demo imagery and journal text. Specify currency, service area, delivery fee, pickup, contact, taxes, returns, missed deliveries and data retention. The country dropdown accepts addresses worldwide. |
+| Product and operations | Replace Orma, sample products, demo imagery and journal text. Specify currency, service area, delivery fee, pickup, contact, taxes, returns, missed deliveries and data retention. Set `SHOP_DELIVERY_COUNTRIES` explicitly for restricted delivery. Staff still check street addresses and local zones. |
 | Staff and accounts | Use individually verified staff accounts. Email ownership and password recovery are manual. Sessions last five minutes. Unsaved drafts may be lost at expiry. Sign-out clears the browser token. Read [access and revocation](../store-backend/AUTHENTICATION.md). |
 | Infrastructure | The historical signing key is compromised. [Replace it](../store-backend/JWT_KEYS.md) wherever it was used. Provide TLS, rate limits, an authenticated private replica set, monitoring, backup scheduling and a tested recovery target. Keep the local launcher restricted to development. |
 | Test scope | Local Chromium includes narrow layouts, keyboard scenarios, script-free journeys and automated accessibility checks. Test other browsers, physical devices and assistive technology. Exercise real proxy, database failover and recovery infrastructure in staging. No hosted CI, public rollout or load qualification was performed. |
@@ -60,12 +61,19 @@ Follow [deployment and recovery](OPERATIONS.md) for the operational checklist. D
 | `fix/web-startup` | `82a8b89` | `7e1dce3` | Explicit production origins |
 | `fix/checkout-limits` | `d00e80e` | `d441293` | Delivery charge precision |
 | `fix/checkout-resume` | `1a6e792` | `741c281` | Pickup survives reauthentication |
-| `docs/engineering-handoff` | Branch tip | First merge after `741c281` | This guide and final roadmap |
+| `docs/engineering-handoff` | `78cef14` | `6e9f2c6` | Milestones 1 to 5 |
+| `fix/checkout-recovery` | `5a250e6` | `e73f788` | Recover an unchanged purchase after sign-out |
+| `fix/delivery-draft` | `0c08d6d` | `75bd9cf` | Preserve address edits for one buyer and bag |
+| `fix/bag-quantity` | `bcf8bcd` | `984b5c5` | Relative quantity buttons |
+| `fix/saved-items` | `0fc1f80` | `8a2d522` | Idempotent Save and Unsave |
+| `feat/delivery-countries` | `ed51efb`, `e69ee44` | `f042d76` | Delivery coverage, checkout and public information |
+| `fix/concurrent-shopping` | `42b9743` | `3dee31f` | Serialize overlapping bag and saved-list writes |
+| `docs/milestone-6` | `aa446df`, branch tip | First merge after `3dee31f` | Configuration, verification and handoff |
 
 To see the exact documentation commit, integration tip and complete local history, run
 
 ```bash
-git log -1 --oneline docs/engineering-handoff
+git log -1 --oneline docs/milestone-6
 git log -1 --oneline chore/repo-modernization
 git log --graph --decorate --oneline d485713..chore/repo-modernization
 ```
