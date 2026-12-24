@@ -1,7 +1,7 @@
 package com.storebackend.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.storebackend.config.RsaKeyConfiguration;
 import com.storebackend.controller.AuthController;
 import com.storebackend.controller.UserController;
@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
@@ -59,9 +59,9 @@ class UserAuthenticationTest {
     @Autowired ObjectMapper mapper;
     @Autowired PasswordEncoder passwords;
     @Autowired JwtDecoder decoder;
-    @MockBean UserRepository users;
-    @MockBean OrderRepository orders;
-    @MockBean OrderService orderService;
+    @MockitoBean UserRepository users;
+    @MockitoBean OrderRepository orders;
+    @MockitoBean OrderService orderService;
     private User alice;
     private User bob;
     private User admin;
@@ -346,7 +346,7 @@ class UserAuthenticationTest {
     private String login(String mail, String password) throws Exception {
         String response = mvc.perform(post("/token").param("username", mail).param("password", password))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return mapper.readTree(response).get("accessToken").asText();
+        return mapper.readTree(response).get("accessToken").asString();
     }
 
     private String authorization(String scheme, User user) throws Exception {

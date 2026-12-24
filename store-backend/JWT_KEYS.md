@@ -33,7 +33,7 @@ The permissive configuration exists only under `src/test/java`, as an explicitly
 imported `@TestConfiguration` for isolated controller tests. It is not packaged
 and selecting the `test` profile never disables production security.
 
-All requests require authentication except exact `POST /token` and public
+Anonymous access covers product reads, exact `POST /token` and public
 `POST /api/v1/users` registration. Authentication now uses database accounts in
 every profile; demo accounts have been removed. The token response, RSA algorithm,
 issuer and five-minute lifetime are unchanged; subjects now use immutable user

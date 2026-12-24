@@ -1,6 +1,6 @@
 package com.storebackend.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.storebackend.config.RsaKeyConfiguration;
 import com.storebackend.controller.AuthController;
 import com.storebackend.controller.UserController;
@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -61,9 +61,9 @@ class JwtSecurityTest {
     JwtDecoder decoder;
     @Autowired
     ObjectMapper mapper;
-    @MockBean
+    @MockitoBean
     UserService userService;
-    @MockBean
+    @MockitoBean
     UserRepository userRepository;
     @BeforeEach
     void databaseAccounts() {
@@ -83,7 +83,7 @@ class JwtSecurityTest {
         assertThat(jwt.getHeaders().get("alg")).isEqualTo("RS256");
         assertThat(jwt.getSubject()).isEqualTo("anas");
         assertThat(jwt.getClaimAsString("iss")).isEqualTo("Store_Hsina");
-        assertThat(jwt.getClaimAsString("scope")).contains("USER", "ADMIN");
+        assertThat(jwt.getClaimAsString("scope").split(" ")).containsExactlyInAnyOrder("USER", "ADMIN");
         assertThat(ChronoUnit.SECONDS.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(300);
         mvc.perform(get("/jwt-test-protected").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(content().string("anas"));
@@ -105,7 +105,8 @@ class JwtSecurityTest {
     void adminAuthoritiesAndMethodAuthorizationAgree(String scheme) throws Exception {
         String authorization = authorization(scheme, "anas");
         mvc.perform(get("/jwt-test-authorities").header("Authorization", authorization))
-                .andExpect(status().isOk()).andExpect(content().string("ADMIN USER"));
+                .andExpect(status().isOk()).andExpect(content().string(
+                        scheme.equals("basic") ? "ADMIN FACTOR_PASSWORD USER" : "ADMIN FACTOR_BEARER USER"));
         mvc.perform(get("/api/v1/users").header("Authorization", authorization))
                 .andExpect(status().isOk());
         verify(userService).getAllUsers();
@@ -116,7 +117,8 @@ class JwtSecurityTest {
     void ordinaryUserCannotInvokeAdminMethod(String scheme) throws Exception {
         String authorization = authorization(scheme, "hassan");
         mvc.perform(get("/jwt-test-authorities").header("Authorization", authorization))
-                .andExpect(status().isOk()).andExpect(content().string("USER"));
+                .andExpect(status().isOk()).andExpect(content().string(
+                        scheme.equals("basic") ? "FACTOR_PASSWORD USER" : "FACTOR_BEARER USER"));
         mvc.perform(get("/api/v1/users").header("Authorization", authorization))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(userService);
@@ -154,7 +156,7 @@ class JwtSecurityTest {
     void tamperedClaimsAreRejectedByDecoderAndBearerFilter() throws Exception {
         String[] parts = login().split("\\.");
         var claims = mapper.readTree(Base64.getUrlDecoder().decode(parts[1]));
-        ((com.fasterxml.jackson.databind.node.ObjectNode) claims).put("sub", "attacker");
+        ((tools.jackson.databind.node.ObjectNode) claims).put("sub", "attacker");
         parts[1] = Base64.getUrlEncoder().withoutPadding().encodeToString(
                 mapper.writeValueAsString(claims).getBytes(StandardCharsets.UTF_8));
         String tampered = String.join(".", parts);
@@ -192,7 +194,7 @@ class JwtSecurityTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         var json = mapper.readTree(response);
         assertThat(json.size()).isEqualTo(1);
-        return json.get("accessToken").asText();
+        return json.get("accessToken").asString();
     }
 
     private String authorization(String scheme, String username) throws Exception {

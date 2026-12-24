@@ -1,9 +1,8 @@
 package com.storebackend.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.mongodb.MongoException;
-import com.storebackend.config.WebConfig;
 import com.storebackend.entities.Order;
 import com.storebackend.repository.OrderRepository;
 import com.storebackend.repository.ProductRepository;
@@ -17,8 +16,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -42,16 +41,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({UserController.class, ProductController.class, OrderController.class, AuthController.class})
-@Import({TestSecurityConfig.class, WebConfig.class, UserService.class, ProductService.class, OrderService.class})
+@Import({TestSecurityConfig.class, UserService.class, ProductService.class, OrderService.class})
 class ApiValidationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
-    @MockBean UserRepository users;
-    @MockBean ProductRepository products;
-    @MockBean OrderRepository orders;
-    @MockBean MongoTemplate mongo;
-    @MockBean AuthenticationManager authentication;
-    @MockBean JwtEncoder encoder;
+    @MockitoBean UserRepository users;
+    @MockitoBean ProductRepository products;
+    @MockitoBean OrderRepository orders;
+    @MockitoBean MongoTemplate mongo;
+    @MockitoBean AuthenticationManager authentication;
+    @MockitoBean JwtEncoder encoder;
 
     @ParameterizedTest
     @ValueSource(strings = {"name", "password", "mail", "phone", "country", "address"})

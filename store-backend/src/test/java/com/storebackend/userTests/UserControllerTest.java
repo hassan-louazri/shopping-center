@@ -16,16 +16,16 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import com.storebackend.security.TestSecurityConfig;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.storebackend.controller.UserController;
 import com.storebackend.entities.User;
 import com.storebackend.exceptions.BadRequestException;
@@ -40,7 +40,7 @@ public class UserControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private UserService userService;
 
     @InjectMocks
@@ -227,7 +227,7 @@ public class UserControllerTest {
         ObjectMapper objectMapper = new ObjectMapper();
         if (obj instanceof UserDTO user) {
             var json = objectMapper.valueToTree(user);
-            ((com.fasterxml.jackson.databind.node.ObjectNode) json).put("password", user.getPassword());
+            ((tools.jackson.databind.node.ObjectNode) json).put("password", user.getPassword());
             return objectMapper.writeValueAsString(json);
         }
         return objectMapper.writeValueAsString(obj);

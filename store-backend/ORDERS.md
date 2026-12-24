@@ -30,7 +30,7 @@ catalog with quantity zero.
 `DELETE /api/v1/orders/{id}` require the owner with `USER` authority or an `ADMIN`.
 Creation for another user requires `ADMIN`. Ownership is also enforced in the
 order service, before any mutation. Product creation, editing and deletion
-require `ADMIN`; authenticated catalog reads retain their existing behavior.
+require `ADMIN`. Anyone can browse the product list and individual products.
 
 `PUT` replaces the basket and recalculates every line at current database prices
 and the configured shipping charge. Include the order's current `version`:
@@ -60,7 +60,7 @@ deletion participate in transactions, so they conflict with concurrent checkout.
 There is no process-local lock or partial-update fallback.
 
 Configure a transaction-capable replica set (or supported sharded cluster),
-include `replicaSet` in `spring.data.mongodb.uri`, and provision the `users`,
+include `replicaSet` in `spring.mongodb.uri`, and provision the `users`,
 `products` and `orders` collections before use. Standalone MongoDB cannot support
 these multi-document mutations. See the [MongoDB transaction requirements](https://www.mongodb.com/docs/manual/data-modeling/enforce-consistency/transactions/).
 
