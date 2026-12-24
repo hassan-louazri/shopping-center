@@ -92,7 +92,7 @@ node scripts/local.mjs "$mode" "$db" "$mongo_pid"
 cd "$root/store-backend"
 goals=(-DskipTests package)
 if [[ $mode == test ]]; then goals=(verify); fi
-env -u SHOP_CURRENCY -u SHOP_PICKUP -u ORDER_SHIPPING_COST \
+env -u SHOP_CURRENCY -u SHOP_PICKUP -u SHOP_DELIVERY_COUNTRIES -u ORDER_SHIPPING_COST \
   mvn -B -ntp "-Dmaven.repo.local=$root/.shop/maven-repository" "${goals[@]}"
 if [[ $mode == test ]]; then
   jar tf target/store-backend-*.jar > "$state/jar-contents.txt"
@@ -118,6 +118,7 @@ NODE
 )
   export SPRING_PROFILES_ACTIVE=prod RSA_PRIVATE_KEY="$key_uri/private.pem" RSA_PUBLIC_KEY="$key_uri/public.pem"
   export SHOP_CURRENCY=EUR SHOP_PICKUP='Test studio, by appointment' ORDER_SHIPPING_COST=4.50
+  export SHOP_DELIVERY_COUNTRIES=MA,FR,JP
 else
   export SPRING_PROFILES_ACTIVE=dev RSA_GENERATE_EPHEMERAL_KEY=true
 fi

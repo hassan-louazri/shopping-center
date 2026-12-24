@@ -12,6 +12,10 @@
   <h2>Home delivery</h2>
   <p>{data.shop.shipping ? 'Delivery costs ' + money(data.shop.shipping, data.shop.currency) + ' per order.' : 'Delivery is free.'}
     Enter your full address and a phone number at checkout. The shop will contact you to agree on a delivery time.</p>
+  <details>
+    <summary>Where we deliver</summary>
+    <p>{data.countries.join(', ')}</p>
+  </details>
   <h2>Studio pickup</h2>
   <p>{data.shop.pickup}. There is no collection charge. Wait for your order to be marked ready and agree on a time with the shop before coming in.</p>
   <h2>Changed your mind?</h2>
