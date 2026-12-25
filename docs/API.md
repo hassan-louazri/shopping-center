@@ -34,17 +34,19 @@ Use a 10-digit local number or an international number with a leading plus and 8
 
 List parameters are `q` (literal case-insensitive search of name, category and description), `category` (exact), `available` (boolean), `sort` (featured, low, high or name), `page` (0–10000) and `size` (1–100, default 24). Ties sort by ID. A successful empty list is distinct from a database error.
 
-Example edit request
+Example edit request for `02-ward`. Read the current version and available quantity before editing.
 
 ```json
 {
-  "name": "Reed lamp", "category": "Lighting", "quantity": 4, "version": 2,
-  "description": "A low reading lamp.", "price": 89.50, "featured": true,
-  "image": "/images/dome.webp"
+  "name": "Ward Atlas", "category": "Floral", "quantity": 10, "version": 0,
+  "description": "Eau de parfum · 50 ml\nRose · Pink pepper · Musk", "price": 58, "featured": true,
+  "image": "/images/ward.webp"
 }
 ```
 
 Names are unique and at most 120 characters. Category and description are limited to 50 and 2000 characters. Use a local `/images/` filename or a trusted HTTPS photo URL. The API accepts legacy HTTP references, which the storefront replaces with an illustration. The price must be positive with up to two decimal places, at most 9,999,999.99. Stock is a non-negative integer. A 409 on an edit requires a reload before trying again.
+
+The storefront treats `category` as a scent family. See the [optional description format](../store-frontend/README.md#perfume-descriptions) for notes and price comparisons. The API expects the full bottle price in `price`. The price per 100 ml is never a checkout field.
 
 ## Checkout and receipts
 
@@ -58,7 +60,7 @@ Use `POST /api/v1/orders/checkout` with a bearer token. The authenticated subjec
   "currency": "EUR",
   "shippingCost": 0,
   "pickup": "Studio pickup by appointment",
-  "items": {"02-dome": {"quantity": 2, "name": "Noma Table Lamp", "price": 165}}
+  "items": {"02-ward": {"quantity": 2, "name": "Ward Atlas", "price": 58}}
 }
 ```
 

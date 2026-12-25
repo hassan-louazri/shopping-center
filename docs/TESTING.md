@@ -10,7 +10,15 @@ Run `./scripts/check` from the repository root with development stopped. Use the
 4. Drive the shop in Chromium. Check discovery, saved items, registration and sign-in, profile updates, customer and staff permissions, delivery, pickup, printable receipts, cancellation, duplicate prevention, stale edits, last-unit inventory, narrow screens, keyboard navigation and automated accessibility. The customer and operator run in separate contexts for handoff. Stop the test database. Expect Spring liveness to stay up and both readiness endpoints to return 503. Restart MongoDB and check the shop recovers. Stop Spring and check the storefront response and order guidance during an API outage.
 5. With writers stopped, dump the test database to a compressed in-memory archive. Restore it to a fresh namespace and compare BSON documents and indexes for every collection. Clean up both test databases on success. Stop only services owned by the launcher.
 
-The launcher clears inherited `SPRING_*` settings in its own process and starts its local API with classpath configuration. The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure.
+The launcher clears inherited `SPRING_*` settings in its own process and starts its local API with classpath configuration. The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure. PostgreSQL, hosted email, Vercel and remote media storage are outside this drill.
+
+## Perfumera preview
+
+1. On the first local start, check that [Shop all](http://127.0.0.1:5173/shop) shows 12 perfumes across four scent families. Search for `Rose`. The three results should include Ward Atlas at €58 for 50 ml. Open the illustration or title and check the €116 per 100 ml comparison.
+2. Follow a journal article to its scent family. Save a bottle, add two different perfumes to the bag and check the total against the bottle prices. Use a fresh test account in `perfumera_dev`.
+3. In the shop desk, try a free-form description and the [optional format](../store-frontend/README.md#perfume-descriptions). Check the comparison appears only when the size is explicit. Use a distinct listing for each bottle size.
+
+The [seed test](../store-frontend/tests/demo.test.ts) checks database names and repeat starts. [Catalog tests](../store-frontend/tests/catalog.test.ts) check unit pricing and malformed headings. The browser suite checks isolation from old demo cookies, image links, sold-out descriptions, mobile search and both cash flows.
 
 ## Checkout reliability regressions
 
