@@ -43,7 +43,7 @@
         <label>Available stock<input type="number" step="1" min="0" max="2147483647" name="quantity" required defaultValue={values?.quantity ?? 0} /></label>
       </div>
       <label>Description<textarea rows="5" maxlength="2000" name="description" placeholder="Eau de parfum · 50 ml&#10;Rose · Pink pepper · Musk" bind:value={description}></textarea>
-        <span class="muted">Start with concentration and size. List the notes on the next line.</span></label>
+        <span class="muted">For a price per 100 ml, start with a line like “Eau de parfum · 50 ml”. Separate notes on the next line with “ · ”.</span></label>
       <label>Image URL
         <input name="image" maxlength="1500" defaultValue={values?.image ?? ''} placeholder="/images/product.webp" />
         <span class="muted">Use a trusted HTTPS address or a local shop image. Leave blank for an illustration.</span>

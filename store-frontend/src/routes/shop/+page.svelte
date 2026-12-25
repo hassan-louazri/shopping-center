@@ -22,12 +22,12 @@
       <label class="search">
         <span class="sr-only">Search products</span>
         <Search />
-        <input aria-label="Search products" type="search" name="q" defaultValue={c.q} maxlength="100" placeholder="Search products" />
+        <input type="search" name="q" defaultValue={c.q} maxlength="100" placeholder="Search by perfume or note" />
       </label>
       <label>
         <span class="sr-only">Category</span>
         <select name="category" defaultValue={c.category}>
-          <option value="">All categories</option>
+          <option value="">All scent families</option>
           {#each data.shop.categories as category}<option value={category}>{category}</option>{/each}
         </select>
       </label>
@@ -85,5 +85,8 @@
     form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .search { grid-column: 1 / -1; }
     .inline { justify-content: start; }
+  }
+  @media (max-width: 440px) {
+    label:has(select) { grid-column: 1 / -1; }
   }
 </style>

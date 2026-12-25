@@ -73,6 +73,9 @@ test('staff manage a product while a shopper has it in the bag', async ({ page, 
     await stale.goto(edit);
     await createCustomer(page);
     expect((await page.goto(edit))?.status()).toBe(403);
+    await page.goto('/product/' + edit.split('/').pop());
+    await expect(page.getByText('A white floral perfume with notes of gardenia.')).toBeVisible();
+    await expect(page.getByText(/per 100 ml/)).toHaveCount(0);
     await page.goto('/shop?category=White+florals');
     await page.getByRole('button', { name: 'Add ' + name + ' to bag' }).click();
     await expect(page.getByRole('complementary')).toContainText('€48.25');
