@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" fill="#293826" rx="10"/>
-  <path fill="none" stroke="#fffcf1" stroke-width="3" d="M10 37V22a14 14 0 0 1 28 0v15M17 37V22a7 7 0 0 1 14 0v15M24 37V22"/>
+  <rect width="48" height="48" rx="10" fill="#321b22"/>
+  <g fill="none" stroke="#edc889" stroke-width="1.5">
+    <path id="petals" d="M24 5Q37 17 24 24Q11 17 24 5ZM43 24Q31 37 24 24Q31 11 43 24ZM24 43Q11 31 24 24Q37 31 24 43ZM5 24Q17 11 24 24Q17 37 5 24Z"/>
+    <use href="#petals" transform="rotate(45 24 24)"/>
+    <circle cx="24" cy="24" r="4" fill="#edc889"/>
+  </g>
 </svg>

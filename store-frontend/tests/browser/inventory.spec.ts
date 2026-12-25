@@ -100,8 +100,8 @@ test('staff manage a product while a shopper has it in the bag', async ({ page, 
     await staff.getByRole('button', { name: 'Confirm removal' }).click();
     await expect(staff.getByText('Product removed.')).toBeVisible();
     await page.reload();
-    await expect(page.getByText('Unavailable piece', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Remove Unavailable piece' }).click();
+    await expect(page.getByText('Unavailable perfume', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Remove Unavailable perfume' }).click();
     await expect(page.getByText('Your bag is empty')).toBeVisible();
   } finally {
     await context.close();

@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-  <title>{story.title} | Orma Journal</title>
+  <title>{story.title} | Perfumera Journal</title>
   <meta name="description" content={story.intro} />
 </svelte:head>
 <article class="wrap section">
@@ -34,12 +34,11 @@
   .intro > div:first-child { padding: clamp(24px, 4.5vw, 70px); padding-right: 0; }
   .intro p { font-size: clamp(1.1rem, 1.5vw, 1.4rem); }
   h1 { margin-block: .6em .4em; }
-  .photo { aspect-ratio: 1.15; mix-blend-mode: multiply; }
+  .photo { aspect-ratio: 1; mix-blend-mode: multiply; }
   .prose { margin: 60px auto; }
   .button { margin-top: 32px; }
   @media (max-width: 780px) {
     .intro { grid-template-columns: 1fr; gap: 0; }
     .intro > div:first-child { padding-right: 24px; }
-    .photo { aspect-ratio: 1.5; }
   }
 </style>

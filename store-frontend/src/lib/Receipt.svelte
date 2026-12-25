@@ -10,7 +10,7 @@
 <div class="section-head receipt">
   <div>
     <h1>Order {reference(order)}</h1>
-    <p class="muted">Orma · {orderDate(order.createdAt)} · {unit}</p>
+    <p class="muted">Perfumera · {orderDate(order.createdAt)} · {unit}</p>
   </div>
   <button class="link" onclick={() => window.print()}><Printer /> Print order</button>
 </div>

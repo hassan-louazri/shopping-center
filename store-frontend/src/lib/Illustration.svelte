@@ -1,104 +1,109 @@
 <script lang="ts">
-  let { model = '', alt }: { model?: string; alt: string } = $props();
+  import Rosette from './Rosette.svelte';
+
+  let { model = '', alt, display = false }: {
+    model?: string; alt: string; display?: boolean;
+  } = $props();
   const id = $props.id();
+  const paint = (key: string) => 'url(#' + id + '-' + key + ')';
+  // Glass tint, highlight, paper backdrop and shoulder radius.
+  const colors: Record<string, [string, string, string, number]> = {
+    layl: ['#270f0c', '#c16c24', '#eadac9', 13],
+    ward: ['#791d32', '#f4a28a', '#efe1da', 48],
+    zahr: ['#184237', '#b7c37a', '#e2e5d9', 22],
+    dune: ['#944111', '#ffca52', '#efe1ca', 32],
+    taif: ['#39182b', '#ad5470', '#e9dadd', 13],
+    sidr: ['#36311b', '#b99d39', '#ece6d5', 48],
+    souk: ['#69190a', '#e97925', '#f0ddcd', 22],
+    tanger: ['#33504e', '#97cdab', '#e3ebe6', 32],
+    yasmin: ['#805740', '#ffdba0', '#f0e7db', 22],
+    sahara: ['#67300c', '#fda131', '#f2dfc9', 13],
+    bahar: ['#173545', '#76aca8', '#e0e7e6', 48],
+    jabal: ['#492017', '#c68a5e', '#e9dfd7', 32]
+  };
+  let palette = $derived(Object.hasOwn(colors, model) ? colors[model] : colors.sahara);
+  let [dark, light, paper, radius] = $derived(palette);
 </script>
 
-{#snippet lounge()}
-  <g stroke-linejoin="round">
-    <path d="M51 153L66 84L84 84L75 156Z M140 150L147 63L155 64L157 152Z" fill="#4d2b19" />
-    <path d="M99 43L158 43L146 119H83Z" fill="#4d2b19" />
-    <path d="M64 129L147 135L159 115L88 102L63 112Z" fill="#63361c"/>
-    <path d="M90 97L100 49Q101 42 107 42H146Q154 42 152 50L144 101Z" fill="#ab5216" />
-    <path d="M90 97L101 51Q102 46 107 46H145Q150 46 148 50L140 99 M105 50L96 94" fill="none" stroke="#c3762a"/>
-    <path d="M64 114Q64 108 89 95L145 94L156 102L148 122L68 119Z" fill="#c07025"/>
-    <path d="M65 111L143 113L143 124L66 121Z" fill="#ac5719"/>
-    <path d="M49 88L102 83M130 88L164 84" stroke="#57321c" stroke-width="9" stroke-linecap="round"/>
-    <path d="M120 162L131 87L143 86L133 162Z M47 150L55 88L68 87L60 151Z" fill="#764223"/>
-    <path d="M47 85L100 80M131 85L165 81" stroke="#976344" stroke-width="3" stroke-linecap="round"/>
-  </g>
-{/snippet}
-
-{#snippet lamp()}
-  <path d="M76 161L98 68H104L124 161Q100 168 76 161Z" fill="#dfbc87"/>
-  <path d="M83 160L101 84L111 161Z" fill="#f2d6a7"/>
-  <path d="M42 85A58 58 0 0 1 158 85Q101 89 42 85Z" fill="#ebca9c"/>
-  <path d="M57 66Q63 50 85 42" stroke="#fff0d3" stroke-width="8" stroke-linecap="round" fill="none"/>
-{/snippet}
-
-{#snippet table()}
-  <path d="M66 61V155Q100 177 134 155V62Z" fill="#8d4f2a"/>
-  <path d="M100 65L99 165Q129 164 134 155V62Z" fill="#683a22"/>
-  <path d="M38 55V72C38 100 162 100 162 72V55Z" fill="#65341b"/>
-  <ellipse cx="100" cy="56" rx="62" ry="22" fill="#a2643f"/>
-  <path d="M62 45L142 60M46 53L119 69M85 39L142 49" stroke="#925736" stroke-width="2"/>
-{/snippet}
-
-<svg viewBox={model === 'room' ? '0 0 520 200' : '0 0 200 200'} preserveAspectRatio="xMidYMid slice"
+<svg class="bottle" viewBox={display ? '100 38 300 408' : '0 0 500 500'} preserveAspectRatio="xMidYMid meet"
   role={alt ? 'img' : undefined} aria-hidden={!alt} aria-label={alt}>
   <defs>
-    <linearGradient id={id} x1="0" x2="1" y1="1" y2="0">
-      <stop offset="0" stop-color="#82492c" />
-      <stop offset=".65" stop-color="#c68a5b" />
-      <stop offset="1" stop-color="#f4d2a0" />
+    <linearGradient id={id+'-back'} x2=".85" y2="1">
+      <stop stop-color={paper}/><stop offset=".46" stop-color="#fff9ed"/>
+      <stop offset=".96" stop-color={paper}/>
     </linearGradient>
+    <linearGradient id={id+'-gold'}>
+      <stop stop-color="#522509"/><stop offset=".04" stop-color="#b97933"/><stop offset=".14" stop-color="#ffedac"/>
+      <stop offset=".21" stop-color="#fff9d6"/><stop offset=".32" stop-color="#d9a55c"/>
+      <stop offset=".59" stop-color="#a05a16"/><stop offset=".79" stop-color="#50230c"/>
+      <stop offset=".92" stop-color="#dc9740"/><stop offset=".97" stop-color="#fff1ad"/><stop offset="1" stop-color="#66370e"/>
+    </linearGradient>
+    <linearGradient id={id+'-edge'}>
+      <stop stop-color="#331905"/><stop offset=".017" stop-color="#feeec0"/><stop offset=".045" stop-color={dark}/>
+      <stop offset=".08" stop-color={light}/><stop offset=".19" stop-color={dark}/><stop offset=".68" stop-color={light}/>
+      <stop offset=".88" stop-color={dark}/><stop offset=".96" stop-color="#ffc778"/><stop offset="1" stop-color={dark}/>
+    </linearGradient>
+    <linearGradient id={id+'-glass'} x1=".15" x2=".85" y2="1">
+      <stop stop-color={light}/><stop offset=".25" stop-color={dark}/><stop offset=".66" stop-color={dark}/>
+      <stop offset=".94" stop-color={light}/><stop offset="1" stop-color={dark}/>
+    </linearGradient>
+    <radialGradient id={id+'-liquid'} cx=".78" cy=".93" r=".99">
+      <stop stop-color="#fff2ae"/><stop offset=".14" stop-color={light}/><stop offset=".8" stop-color={dark}/>
+      <stop offset="1" stop-color="#150907"/>
+    </radialGradient>
+    <linearGradient id={id+'-glint'} x2=".7" y2=".45">
+      <stop stop-color="white" stop-opacity=".92"/><stop offset=".48" stop-color="white" stop-opacity=".04"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id={id+'-label'} x2=".91" y2=".3">
+      <stop stop-color="#d2b184"/><stop offset=".15" stop-color="#fdf2d7"/>
+      <stop offset=".55" stop-color="#f4e5c6"/><stop offset="1" stop-color="#c4a477"/>
+    </linearGradient>
+    <linearGradient id={id+'-cap'}>
+      <stop stop-color="#110706"/><stop offset=".09" stop-color="#4c3024"/><stop offset=".15" stop-color="#795d48"/>
+      <stop offset=".29" stop-color="#352016"/><stop offset=".65" stop-color="#160c09"/><stop offset=".88" stop-color="#090403"/>
+      <stop offset="1" stop-color="#4f2d1e"/>
+    </linearGradient>
+    <radialGradient id={id+'-shadow'}>
+      <stop stop-color="#2b1006" stop-opacity=".71"/><stop offset="1" stop-color="#2b1006" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id={id+'-reed'} width="4" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 0V6" stroke="#150800" stroke-width="1.6"/><path d="M1 0V6" stroke="#fff1c4" stroke-opacity=".19"/>
+    </pattern>
   </defs>
-  {#if model === 'room'}
-    <rect width="520" height="200" fill={'url(#' + id + ')'} />
-    <path d="M222 129L385 0H455L270 131ZM310 130L462 0H487L403 124Z" fill="#ffe3ac" opacity=".43"/>
-    <path d="M0 154H520V200H0Z" fill="#b57847"/>
-    <path d="M172 164H520V200H140Z" fill="#d49c63"/>
-    <ellipse cx="344" cy="175" rx="140" ry="8" fill="#462717" opacity=".45"/>
-    <g transform="translate(375,65) scale(.65)">{@render table()}</g>
-    <g transform="translate(391,24) scale(.48)">{@render lamp()}</g>
-    <g transform="translate(158,1) scale(1.12)">{@render lounge()}</g>
-  {:else}
-    <rect width="200" height="200" fill="#efece5" />
-    <ellipse cx="106" cy="163" rx="62" ry="6" fill="#362515" opacity=".1"/>
-    {#if model === 'lounge'}
-      {@render lounge()}
-    {:else if model === 'dome'}
-      {@render lamp()}
-    {:else if model === 'round'}
-      {@render table()}
-    {:else if model === 'vessel' || model === 'pitcher'}
-      <g fill={model === 'vessel' ? '#b98958' : '#2a3972'}>
-        <path d="M115 54C159 29 159 85 119 93" stroke={model === 'vessel' ? '#a27550' : '#2a3972'} fill="none" stroke-width="9"/>
-        <path d="M72 35H128C109 62 155 73 151 111Q148 156 123 162H76Q53 155 50 112C45 73 88 64 72 35Z"/>
-        <ellipse cx="100" cy="36" rx="28" ry="5" fill="#2d211c" opacity=".7"/>
-      </g>
-      <path d="M70 88Q47 123 79 149" stroke="white" opacity=".2" stroke-width="8" fill="none"/>
-    {:else if model === 'linen'}
-      <path d="M30 36Q100 54 170 36Q157 100 170 164Q100 153 30 164Q43 100 30 36Z" fill="#d9c6aa"/>
-      <path d="M120 44L124 159M129 43L133 160M138 42L142 161" stroke="#523e34" stroke-width="4"/>
-    {:else if model === 'throw' || model === 'weave'}
-      <g transform="rotate(-15 100 100)">
-        {#each [0, 1, 2] as i}
-          <rect x="48" y={105 - 25*i} rx="12" width="110" height="28" fill={model === 'throw' ? '#585c3c' : '#b6512a'} stroke="#e2d3ba" stroke-width="2"/>
-        {/each}
-        <path d="M64 54V136M79 54V136" stroke="#efd7b6" stroke-width="7"/>
-      </g>
-    {:else if model === 'stool'}
-      <path d="M80 78L55 146M129 75L152 146M107 82L102 156" stroke="#b27c49" stroke-width="21" stroke-linecap="round"/>
-      <ellipse cx="100" cy="64" rx="60" ry="28" fill="#c18c4f"/>
-      <ellipse cx="100" cy="54" rx="59" ry="23" fill="#dfb27b"/>
-    {:else if model === 'paper'}
-      <path d="M91 120L77 166M109 120L123 166" stroke="#3d3020" stroke-width="3"/>
-      <rect x="50" y="26" width="100" height="115" rx="49" fill="#f2d8b2"/>
-      {#each [0,1,2,3,4,5,6,7] as i}
-        <path d={'M55 ' + (53 + i*9) + ' q45 5 90 0'} stroke="#c6955c" fill="none"/>
-      {/each}
-    {:else if model === 'tray'}
-      <rect x="21" y="69" width="158" height="65" rx="32" fill="#875835" stroke="#ab7951" stroke-width="9" transform="rotate(25 100 100)"/>
-    {:else if model === 'glass'}
-      <path d="M74 128H126V143Q100 154 74 143Z" fill="#747834"/>
-      <path d="M28 77C42 152 158 152 172 77Z" fill="#9b9e4b"/>
-      <ellipse cx="100" cy="77" rx="72" ry="24" fill="#b4b958" stroke="#747834" stroke-width="4"/>
-    {:else}
-      <path d="M65 74L100 55L135 74V118L100 139L65 118Z M65 74L100 95L135 74 M100 95V139 M83 64L117 84" fill="none" stroke="#716b5e" stroke-width="3" />
-    {/if}
+  {#if !display}
+    <rect width="500" height="500" fill={paint('back')}/>
+    <path d="M0 0H232L0 337ZM500 0V500H208Z" fill={dark} opacity=".035"/>
+    <ellipse cx="313" cy="426" rx="215" ry="24" fill={paint('shadow')} opacity=".48"/>
   {/if}
+  <ellipse cx="251" cy="424" rx="143" ry="15" fill={paint('shadow')}/>
+  <rect x="206" y="121" width="88" height="59" rx="5" fill={paint('gold')}/>
+  <rect x="198" y="145" width="104" height="13" rx="3" fill={paint('gold')}/>
+  <rect x="181" y="57" width="138" height="75" rx="9" fill={paint('cap')} stroke="#311b0e" stroke-width="2"/>
+  <rect x="183" y="62" width="134" height="65" rx="5" fill={paint('reed')}/>
+  <rect x="181" y="119" width="138" height="8" rx="2" fill={paint('gold')}/>
+  <rect x="181" y="58" width="138" height="3" rx="2" fill={paint('gold')}/>
+  <path d="M184 63H244M185 118H309M199 146H266" stroke="#ffe6b0" stroke-opacity=".7"/>
+  <rect x="118" y="158" width="264" height="269" rx={radius} fill={paint('edge')} stroke="#341706" stroke-width="2"/>
+  <rect x="123" y="161" width="254" height="261" rx={radius} fill={paint('glass')} stroke="#fff5c6" stroke-opacity=".6"/>
+  <rect x="136" y="175" width="228" height="228" rx={radius} fill={paint('liquid')} stroke={dark} stroke-width="4"/>
+  <path d="M146 204Q250 199 354 204" fill="none" stroke={light} opacity=".55" stroke-width="2"/>
+  <rect x="128" y="165" width="240" height="246" rx={radius} fill={paint('glint')} opacity=".56"/>
+  <rect x="123" y="161" width="254" height="256" rx={radius} fill="none" stroke={paint('edge')} stroke-width="9" opacity=".55"/>
+  <path d="M132 212V350M139 210V310M372 192V369" stroke="#fff3c5" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M161 164H297M156 419H330" stroke="#fff7c9" stroke-width="3" stroke-linecap="round" opacity=".62"/>
+  <path d="M146 393Q252 422 355 393" fill="none" stroke={light} opacity=".7" stroke-width="3"/>
+  <rect x="157" y="215" width="186" height="154" rx="2" fill="#1c0907" opacity=".4"/>
+  <rect x="157" y="212" width="186" height="154" rx="2" fill={paint('label')} stroke={paint('gold')} stroke-width="3"/>
+  <path d="M176 220H324Q324 231 335 231V347Q324 347 324 358H176Q176 347 165 347V231Q176 231 176 220Z"
+    fill="none" stroke="#9a6a32"/>
+  <svg x="233" y="231" width="34" height="34" color="#935e21"><Rosette /></svg>
+  <g fill="#311a12" text-anchor="middle">
+    <text x="250" y="301" font-family="Georgia,serif" font-size="22" letter-spacing="1">PERFUMERA</text>
+    <path d="M196 329H240M260 329H304M244 329L250 323L256 329L250 335Z" fill="#a67c42" stroke="#a67c42"/>
+  </g>
 </svg>
 
 <style>
-  svg { width: 100%; height: 100%; display: block; }
+  .bottle { width: 100%; height: 100%; display: block; }
 </style>

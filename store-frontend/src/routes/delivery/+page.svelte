@@ -4,7 +4,7 @@
   let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Delivery &amp; pickup | Orma</title></svelte:head>
+<svelte:head><title>Delivery &amp; pickup | Perfumera</title></svelte:head>
 <article class="narrow section prose">
   <h1>Delivery &amp; pickup</h1>
   <h2>Pay at handoff</h2>

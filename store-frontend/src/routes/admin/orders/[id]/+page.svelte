@@ -7,7 +7,7 @@
   let order = $derived(data.order);
 </script>
 
-<svelte:head><title>{reference(order)} | Orma shop desk</title></svelte:head>
+<svelte:head><title>{reference(order)} | Perfumera shop desk</title></svelte:head>
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Orders</a> / <span>Fulfillment</span></nav>
 {#if form?.message}<p role="alert" class="alert">{form.message}</p>{/if}
 <Receipt {order} currency={data.shop.currency} admin />

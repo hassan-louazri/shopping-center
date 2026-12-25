@@ -5,17 +5,18 @@
   import Save from './Save.svelte';
   import ProductImage from './ProductImage.svelte';
   let { product, saved, currency }: { product: Product; saved: string[]; currency: string } = $props();
+  const stockId = $props.id();
 </script>
 
 <article>
-  <a class="image" href={productUrl(product.id)} aria-label={'View ' + product.name + (product.quantity ? '' : ', Sold out')}>
+  <div class="image">
     <ProductImage image={product.image} />
-    {#if !product.quantity}<span>Sold out</span>{/if}
-  </a>
+    {#if !product.quantity}<span id={stockId}>Sold out</span>{/if}
+  </div>
   <div class="save"><Save id={product.id} name={product.name} saved={saved.includes(product.id)} /></div>
   <div class="row">
     <div>
-      <h3><a href={productUrl(product.id)}>{product.name}</a></h3>
+      <h3><a href={productUrl(product.id)} aria-describedby={product.quantity ? undefined : stockId}>{product.name}</a></h3>
       <p>{money(product.price, currency)}</p>
     </div>
     {#if product.quantity}
@@ -29,18 +30,19 @@
 
 <style>
   article { position: relative; }
-  .image { display: block; border-radius: 3px; position: relative; background: var(--sand); overflow: hidden; aspect-ratio: 1; }
+  .image { border-radius: 3px; position: relative; background: var(--sand); overflow: hidden; aspect-ratio: 1; }
   .image :global(img) { transition: transform .5s ease; }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .image:hover :global(img) { transform: scale(1.05); }
+    article:has(a:hover) .image :global(img) { transform: scale(1.05); }
   }
-  .save { position: absolute; top: 12px; right: 12px; }
+  .save { position: absolute; top: 12px; right: 12px; z-index: 1; }
   .image span { position: absolute; bottom: 14px; left: 14px; padding: 4px 9px; background: var(--paper); font-size: .85rem; }
   .row { margin-top: 16px; align-items: flex-start; }
   h3 { font: 550 clamp(1rem, 1.2vw, 1.17rem)/1.32 'DM Sans', sans-serif; letter-spacing: -.02em; }
+  h3 a::after { content: ''; position: absolute; inset: 0; }
   h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
   p { margin-top: 4px; color: var(--muted); font-size: .96rem; }
-  button { border: 1px solid var(--line); width: 38px; height: 38px; }
+  button { position: relative; border: 1px solid var(--line); width: 38px; height: 38px; }
   button :global(svg) { width: 18px; height: 18px; }
   @media (max-width: 600px) {
     .row { margin-top: 12px; gap: 4px; flex-wrap: wrap; }

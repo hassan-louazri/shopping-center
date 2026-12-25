@@ -5,8 +5,8 @@
 </script>
 
 <svelte:head>
-  <title>Journal | Orma</title>
-  <meta name="description" content="Practical notes on choosing and caring for the pieces in your home." />
+  <title>Journal | Perfumera</title>
+  <meta name="description" content="Explore rose, oud and neroli through the Perfumera fragrance journal." />
 </svelte:head>
 
 <div class="wrap section">
@@ -26,7 +26,7 @@
 
 <style>
   .stories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px 3vw; margin-top: 36px; }
-  .photo { aspect-ratio: 1.2; overflow: hidden; margin-bottom: 8px; }
+  .photo { aspect-ratio: 1; overflow: hidden; margin-bottom: 8px; }
   h2 { font-size: clamp(2rem, 2.8vw, 3.2rem); }
   a:hover .link { color: var(--rust); }
   .link { justify-self: start; }

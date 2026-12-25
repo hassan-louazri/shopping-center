@@ -12,7 +12,7 @@
   let conflict = $derived(!!(item && form && 'conflict' in form && form.conflict));
 </script>
 
-<svelte:head><title>{title} | Orma shop desk</title></svelte:head>
+<svelte:head><title>{title} | Perfumera shop desk</title></svelte:head>
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin/products">Products</a> / <span>{title}</span></nav>
 <div class="section-head">
   <h1>{title}</h1>
@@ -36,13 +36,14 @@
         <datalist id="categories">
           {#each data.shop.categories as category}<option value={category}></option>{/each}
         </datalist>
-        <span class="muted">Choose a category or type a new one.</span>
+        <span class="muted">Use a scent family such as Floral or Woody, or type a new one.</span>
       </label>
       <div class="pair">
         <label>Price ({data.shop.currency})<input type="number" step="0.01" min="0.01" max="9999999.99" name="price" required defaultValue={values?.price ?? ''} /></label>
         <label>Available stock<input type="number" step="1" min="0" max="2147483647" name="quantity" required defaultValue={values?.quantity ?? 0} /></label>
       </div>
-      <label>Description<textarea rows="5" maxlength="2000" name="description" bind:value={description}></textarea></label>
+      <label>Description<textarea rows="5" maxlength="2000" name="description" placeholder="Eau de parfum · 50 ml&#10;Rose · Pink pepper · Musk" bind:value={description}></textarea>
+        <span class="muted">Start with concentration and size. List the notes on the next line.</span></label>
       <label>Image URL
         <input name="image" maxlength="1500" defaultValue={values?.image ?? ''} placeholder="/images/product.webp" />
         <span class="muted">Use a trusted HTTPS address or a local shop image. Leave blank for an illustration.</span>
@@ -67,7 +68,7 @@
     {:else}
       <div class="panel stack">
         <h2>Before publishing</h2>
-        <p>Only include units available to sell. Existing orders already reserve their pieces.</p>
+        <p>Only include units available to sell. Existing orders already reserve their bottles.</p>
         <p>The first four products in featured order appear on the homepage. Newly created products are visible immediately.</p>
       </div>
     {/if}

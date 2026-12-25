@@ -6,7 +6,7 @@
   let next = $derived(form?.next ?? data.next);
 </script>
 
-<svelte:head><title>{create ? 'Create account' : 'Sign in'} | Orma</title></svelte:head>
+<svelte:head><title>{create ? 'Create account' : 'Sign in'} | Perfumera</title></svelte:head>
 <section class="narrow section stack">
   <h1>{create ? 'Create account' : 'Sign in'}</h1>
   {#if next.startsWith('/checkout')}
@@ -33,7 +33,7 @@
     <button class="button">{create ? 'Create account' : 'Sign in'} <ArrowRight /></button>
   </form>
   <p>
-    {create ? 'Already registered?' : 'New to Orma?'}
+    {create ? 'Already registered?' : 'New to Perfumera?'}
     <a class="underline" href={'/sign-in?next=' + encodeURIComponent(next) + (create ? '' : '&create=1')}>
       {create ? 'Sign in' : 'Create account'}
     </a>

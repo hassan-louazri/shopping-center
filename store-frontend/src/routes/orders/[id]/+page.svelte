@@ -5,7 +5,7 @@
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Order {reference(data.order)} | Orma</title></svelte:head>
+<svelte:head><title>Order {reference(data.order)} | Perfumera</title></svelte:head>
 <div class="wrap section">
   <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/account">My account</a> / <span>Order receipt</span></nav>
   {#if data.placed && data.order.status === 'PLACED'}
@@ -20,7 +20,7 @@
         <summary class="underline">Cancel order</summary>
         <form class="stack" method="POST" action="?/cancel">
           <input type="hidden" name="account" value={data.order.user} />
-          <p>This will cancel your whole order and release all reserved pieces.</p>
+          <p>This will cancel your whole order and release all reserved bottles.</p>
           <button class="button outline" name="confirm" value="yes">Confirm cancellation</button>
         </form>
       </details>

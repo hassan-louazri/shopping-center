@@ -1,5 +1,17 @@
 import { test, expect } from '@playwright/test';
 
+test('each card has one named link that also covers its illustration', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle(/^Perfumera \|/);
+  await page.getByRole('link', { name: 'Shop perfumes' }).click();
+  const card = page.getByRole('article').filter({ hasText: 'Ward Atlas' });
+  await expect(card.getByRole('link')).toHaveCount(1);
+  await expect(card.getByRole('link')).toHaveAccessibleName('Ward Atlas');
+  await expect(page.getByRole('link', { name: 'Bahar', exact: true })).toHaveAccessibleDescription('Sold out');
+  await card.click({ position: { x: 48, y: 64 } });
+  await expect(page).toHaveURL('/product/02-ward');
+});
+
 test('mobile navigation stays usable without client scripting', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
   try {
@@ -8,7 +20,7 @@ test('mobile navigation stays usable without client scripting', async ({ browser
     await expect(header.getByRole('button')).toHaveCount(0);
     await expect(header.getByRole('link', { name: 'My account' })).toBeVisible();
     await expect(header.getByRole('link', { name: 'Journal' })).toBeVisible();
-    await expect(header.getByRole('link', { name: /Saved pieces/ })).toBeVisible();
+    await expect(header.getByRole('link', { name: /Saved perfumes/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await header.getByRole('link', { name: 'Shop all' }).click();
     await expect(page.getByLabel('Search products')).toBeVisible();
@@ -33,7 +45,7 @@ test('browse, search, save, change quantities and remove an item', async ({ page
   await page.getByRole('button', { name: 'Save Ward Atlas' }).click();
   await expect(page.getByRole('button', { name: 'Unsave Ward Atlas' })).toBeVisible();
   await page.reload();
-  await page.getByRole('link', { name: 'Saved pieces, 1' }).click();
+  await page.getByRole('link', { name: 'Saved perfumes, 1' }).click();
   await page.getByRole('link', { name: 'Ward Atlas', exact: true }).click();
   await page.getByLabel('Quantity').fill('2');
   await page.getByRole('button', { name: 'Add to bag' }).click();
@@ -60,7 +72,7 @@ test('mobile menu, filters, sold-out and missing products', async ({ page }) => 
   await expect(page.getByText('Sold out')).toHaveCount(0);
   await page.getByRole('searchbox').fill('unmatched');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.getByText('No matching pieces')).toBeVisible();
+  await expect(page.getByText('No matching perfumes')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.getByText('Clear filters').click();
   await expect(page.getByRole('searchbox')).toHaveValue('');
