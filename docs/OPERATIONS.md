@@ -1,10 +1,12 @@
 # Operating a single shop
 
-Start with the [local sale walkthrough](../README.md#try-a-sale) and [verification guide](TESTING.md). These instructions describe a private pilot. No live database, hosting account, DNS, public proxy or scheduled backup is provisioned by this repository.
+Start with the [local sale walkthrough](../README.md#try-a-sale) and [verification guide](TESTING.md). These instructions cover the existing **Node, Spring and MongoDB pilot**. No live database, hosting account, DNS, public proxy or scheduled backup is provisioned by this repository.
+
+**Production is pending a database migration.** The [Perfumera decision](decisions/002-perfumera.md) selects containerized PostgreSQL. The current `prod` profile, staff commands and archive tools require MongoDB. A PostgreSQL release needs its own tested deployment, persistent storage, backup, restore and rollback procedures. The storefront uses the Node adapter today. Vercel and image hosting are unconfirmed. Keep the proposed test domain out of live settings.
 
 ## Before a pilot
 
-1. Choose the shop name, currency, service area, flat delivery fee, pickup instructions and contact channel. Replace the demo content, journal, policies and photos. Only list goods and destinations the operator can serve. Set `SHOP_DELIVERY_COUNTRIES` and verify the public list at `/delivery`. Staff must still check local coverage and address accuracy.
+1. Confirm Perfumera’s catalog, pricing, currency, service area, flat delivery fee, pickup instructions and contact channel. Replace sample listings with verified bottle sizes, descriptions and images. Review the journal and policies. Only list goods and destinations the operator can serve. Set `SHOP_DELIVERY_COUNTRIES` and verify the public list at `/delivery`. Staff must still check local coverage and address accuracy.
 2. Confirm how staff will handle missed deliveries, cancellations, returns, taxes and customer data retention. Set a recovery point and downtime target. The software records full cash payments at handoff. It has no automated refunds, tax calculation, email, SMS or carrier service.
 3. Provision an authenticated, backed-up MongoDB replica set. Restrict network and database access to the shop. Enable TLS for network connections. Use separate accounts for the API, backups, restoration and staff provisioning. The API needs transactions and index creation in its database. Preflight duplicates on `users.mail` and `products.name` and reconcile any [legacy orders](../store-backend/ORDERS.md#original-api-clients-and-existing-records).
 4. Provision fresh external [signing keys](../store-backend/JWT_KEYS.md). The old key is in repository history. Never use development keys, credentials or the development database for customer data.
@@ -83,6 +85,8 @@ The public health probe allows three seconds for Spring. Web requests normally a
 Monitor response time, 5xx rates, login failures, database disk and replication health, backup age and the oldest open order. Set alert thresholds against agreed shop hours and recovery targets. For an uncertain order or payment result, check the receipt and queue before retrying. Never collect money a second time based on a timeout. A 409 means another action won or the reviewed data changed. Reload and compare. Escalate any disagreement between cash, order history and inventory to the shop operator.
 
 ## Backup and recovery
+
+The archive commands below apply only to MongoDB. Keep the previous development database `shop_dev` separate from `perfumera_dev`. The local launcher uses the same storage directory for both. Deleting that directory loses both databases.
 
 The local [restore drill](TESTING.md#what-the-complete-check-verifies) proves an archive can round-trip the test data. Production needs scheduled snapshots or point-in-time recovery with independent, encrypted storage and restore testing. Back up the shop media, release manifest and service configuration separately. Manage signing keys through the secret store. Never include credentials or customer exports in Git.
 

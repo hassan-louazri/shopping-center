@@ -1,6 +1,6 @@
 # 001. Keep a single Java service and render the shop with SvelteKit
 
-Accepted on 2026-12-24.
+Accepted on 2026-12-24. [Decision 002](002-perfumera.md) supersedes the production database choice. MongoDB remains the implemented pilot database.
 
 The shop needs a browseable public catalog, a customer checkout and a private work queue. One operator owns all stock. Transactions already protect stock and order changes. Splitting the data or moving it to a new database would make those guarantees harder to preserve.
 

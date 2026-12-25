@@ -1,6 +1,8 @@
 # How the shop works
 
-One shop owns the products and sells directly to customers. A shop operator manages stock, contacts customers and records cash at handoff. This is a small catalog with a single currency and a flat delivery charge. See [decision 001](decisions/001-platform.md) for the platform choice.
+Perfumera sells perfumes directly to customers. One shop operator manages stock, contacts customers and records cash at handoff. The catalog uses a single currency and a flat delivery charge.
+
+The diagram shows the [implemented pilot](decisions/001-platform.md). [Decision 002](decisions/002-perfumera.md) records the production target of containerized PostgreSQL and what must pass before switching. Both the local and production profiles currently require MongoDB.
 
 ```text
 Browser
@@ -25,13 +27,15 @@ SvelteKit on Node   ── private HTTP ──▶   Spring Boot   ──▶   Mo
 
 ## Boundary between the web app and the API
 
+The web app presents categories as scent families. Notes are searchable because they are part of the description. The [optional bottle heading](../store-frontend/README.md#perfume-descriptions) controls the comparison price in the UI only. Inventory, checkout and receipts use the product ID and the actual sale price. Use a distinct name and listing for each bottle size so the receipt identifies the item even if the description changes.
+
 SvelteKit renders the initial page, handles same-origin form submissions and calls Spring from the server. The application rejects writes without a matching Origin header. The web session cookie is HTTP-only, SameSite=Lax and secure outside loopback HTTP. Only the access token is forwarded to Spring on authenticated requests. Registration obtains a separate CSRF challenge from Spring. Server-rendered pages use private, no-store responses. Set `ORIGIN` at the reverse proxy boundary as described in [operations](OPERATIONS.md).
 
 Every bearer request checks the current role and credential version against the account by ID after signature, issuer and expiry checks. This costs one indexed read per request and allows revocation without a session store. Password replacement invalidates earlier tokens. Database lookup failures return 503 so the web app keeps the browser session for a retry.
 
 Browser tabs share a session. Contact, checkout, cancellation and desk forms compare the account that opened the form with the current profile before sending a write. A mismatch discards the submitted data. This prevents accidental cross-account edits. Only Spring can authorize the action.
 
-The bag and saved list are untrusted device cookies with a 30-day lifetime. They contain product IDs and quantities. Changing the bag rotates the checkout UUID. Sign-out removes the session and keeps the bag with that UUID. A confirmed purchase clears both bag and UUID. An unrelated account cannot recover the receipt through checkout, even with staff read access.
+The bag and saved list are untrusted device cookies with a 30-day lifetime. They contain product IDs and quantities. The names `perfumera_bag`, `perfumera_saved` and `perfumera_checkout` keep them separate from the previous demo. Changing the bag rotates the checkout UUID. Sign-out removes the session and keeps the bag with that UUID. A confirmed purchase clears both bag and UUID. An unrelated account cannot recover the receipt through checkout, even with staff read access.
 
 Quantity buttons post relative changes against the current cookie. Saved-item forms request an explicit final state. [Shopping forms](../store-frontend/src/lib/shopping.ts) use a separate browser lock per list to serialize overlapping writes until the response arrives. Without Web Locks or JavaScript, sequential updates still work. Concurrent cookie writes can overwrite each other in those clients. This coordination covers bag and saved-list operations only. Avoid editing a bag while submitting an order.
 

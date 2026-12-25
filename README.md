@@ -1,6 +1,8 @@
-# Shopping Center
+# Perfumera
 
-Orma is a single-shop storefront for physical goods. Spring Boot owns accounts, catalog, inventory and order transactions. SvelteKit renders the web app. The included homewares, journal and optional photography are demo content. Customers pay in cash on delivery or pickup.
+Perfumera is a single-shop perfume storefront inspired by North Africa and the Middle East. Browse four scent families, compare bottle prices, read the journal and pay in cash at delivery or pickup. Spring Boot owns accounts, catalog, inventory and order transactions. SvelteKit renders the shop.
+
+**Local preview only.** The sample perfumes, prices and journal are fictional. The running shop uses a MongoDB replica set. Containerized PostgreSQL is the [production target](docs/decisions/002-perfumera.md) and requires a migration. Hosting, image storage and the launch market remain open.
 
 ## Start locally
 
@@ -28,19 +30,30 @@ SHOP_DELIVERY_COUNTRIES=MA,FR ORDER_SHIPPING_COST=4.50 SHOP_PICKUP='Collect at t
 
 Open [Delivery & pickup](http://127.0.0.1:5173/delivery) and expand **Where we deliver**. The example allows Morocco and France. Set your own two-letter country codes before taking orders. This setting cannot restrict cities or postal codes.
 
-The first start seeds 12 products. Later starts preserve your edits. Use a fresh database for a different currency. Changing `SHOP_CURRENCY` reinterprets existing product prices without converting them.
+The first start seeds 12 perfumes in `perfumera_dev`. Later starts preserve your edits. If you used the previous demo, create a new test account. Its `shop_dev` database remains separate in the same data directory. No old accounts, staff roles, orders, bags or saved items carry over. Keep the directory intact.
+
+Use a fresh database for a different currency. Changing `SHOP_CURRENCY` reinterprets existing product prices without converting them.
 
 ## Try a sale
 
 1. Register a shop operator at [Create account](http://127.0.0.1:5173/sign-in?create=1). Use a test email and a fresh password.
 2. Leave the shop running. In a second terminal run `./scripts/admin` and enter that exact email. The command checks the local database process before granting the role. Sign out and back in to obtain staff permissions.
-3. In a private window, shop as a separate customer. Add a few pieces and go through checkout. Choose home delivery or free pickup. Registration preserves the bag.
+3. In a private window, shop as a separate customer. Add Ward Atlas and Zahr Neroli. Choose checkout and register. The bag survives registration. On a fresh demo, one of each totals €100 for pickup. You can also choose home delivery.
 4. Open [Shop desk](http://127.0.0.1:5173/admin) in the staff window. Refresh the queue, open the order, arrange handoff by phone, start preparing and mark it ready.
 5. Confirm cash only after collecting it and handing over the goods. The order moves to Completed. Refresh the customer receipt to see the payment time. Use **Print order** for a paper copy.
 
 No online card processing or automatic calls, texts or emails are configured. Use a new test checkout to try cancellation. Sessions last five minutes. If prompted, sign in again with the same account. The browser keeps the bag and returns you to the selected checkout method. Review the details again before submitting. Switching between delivery and pickup in the same checkout preserves address edits with JavaScript enabled. Reloading the page or signing in again discards unsaved text. If you lose confirmation, check **My orders** or reopen the unchanged bag with the same account before editing it. Staff should check the latest order status before repeating a payment action.
 
-Use **Shop desk → Products** to add stock, publish or edit products and mark pieces as featured. Typing a new category adds it to the shop filters. Zero stock keeps a sold-out listing visible. Removal needs confirmation and is blocked while any open order reserves the product. Reload a stale edit before retrying.
+Use **Shop desk → Products** to add stock, publish or edit perfumes and choose featured bottles. A new category becomes a scent family in the shop filters. Zero stock keeps a sold-out listing visible. Removal needs confirmation and is blocked while any open order reserves the product. Reload a stale edit before retrying.
+
+For a bottle price comparison, start the description with these two lines and add the story below them.
+
+```text
+Eau de parfum · 50 ml
+Rose · Pink pepper · Musk
+```
+
+The card shows the size and notes. The detail page shows the price per 100 ml alongside the bottle price. Free-form descriptions work too. See the [format and supported concentrations](store-frontend/README.md#perfume-descriptions).
 
 ## Verify
 
