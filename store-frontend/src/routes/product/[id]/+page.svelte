@@ -14,7 +14,7 @@
 </script>
 
 <svelte:head>
-  <title>{item.name} | Orma</title>
+  <title>{item.name} | Perfumera</title>
   <meta name="description" content={item.description?.slice(0, 155) || item.name} />
 </svelte:head>
 <div class="wrap">

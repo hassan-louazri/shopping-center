@@ -23,7 +23,7 @@ async function audit(page: Page) {
 test('public pages fit a narrow viewport and pass automated accessibility checks', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const route of ['/', '/shop', '/journal', '/journal/reading-corner', '/product/02-ward',
+  for (const route of ['/', '/shop', '/journal', '/journal/rose-three-ways', '/product/02-ward',
     '/sign-in?create=1', '/delivery', '/bag', '/saved', '/missing']) {
     await page.goto(route);
     await audit(page);

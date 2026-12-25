@@ -7,7 +7,7 @@
   let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Orders | Orma shop desk</title></svelte:head>
+<svelte:head><title>Orders | Perfumera shop desk</title></svelte:head>
 <div class="section-head">
   <h1>Orders</h1>
   <a href={page.url.pathname + page.url.search} class="link" data-sveltekit-reload><RefreshCw /> Refresh</a>

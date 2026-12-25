@@ -6,7 +6,7 @@
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>My account | Orma</title></svelte:head>
+<svelte:head><title>My account | Perfumera</title></svelte:head>
 <div class="wrap section">
   <div class="section-head">
     <h1>My account</h1>

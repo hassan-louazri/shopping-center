@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('each journal story links to the relevant category', async ({ page }) => {
   await page.goto('/journal');
-  for (const title of ['A corner for reading', 'Living with walnut', 'Stripes, checks and a plain weave']) {
+  for (const title of ['Rose, three ways', 'How to choose a woody perfume', 'Orange blossom in the courtyard']) {
     await page.getByRole('link', { name: new RegExp(title) }).click();
     await expect(page.locator('h1')).toHaveText(title);
     await page.getByRole('link', { name: /Explore/ }).click();

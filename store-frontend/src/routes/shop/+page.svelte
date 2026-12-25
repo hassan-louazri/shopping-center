@@ -11,11 +11,11 @@
   let pages = $derived(Math.ceil(data.total / data.size));
 </script>
 
-<svelte:head><title>{title} | Orma</title></svelte:head>
+<svelte:head><title>{title} | Perfumera</title></svelte:head>
 <div class="wrap section">
   <div class="section-head">
     <h1>{title}</h1>
-    <p class="muted" aria-live="polite">{data.total} {data.total === 1 ? 'piece' : 'pieces'}</p>
+    <p class="muted" aria-live="polite">{data.total} {data.total === 1 ? 'perfume' : 'perfumes'}</p>
   </div>
   {#key shopUrl(c)}
     <form action="/shop">
@@ -63,7 +63,7 @@
     {/if}
   {:else}
     <div class="empty">
-      <h2>No matching pieces</h2>
+      <h2>No matching perfumes</h2>
       <p>Try a shorter search or browse the collection.</p>
       <a class="button" href="/shop">Shop all</a>
     </div>

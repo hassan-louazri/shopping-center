@@ -14,7 +14,7 @@
   let busy = $state(false);
 </script>
 
-<svelte:head><title>Checkout | Orma</title></svelte:head>
+<svelte:head><title>Checkout | Perfumera</title></svelte:head>
 <div class="wrap section">
   <div class="section-head">
     <h1>Checkout</h1>
@@ -80,7 +80,7 @@
     border: 1px solid #aaa99d; border-radius: 4px; font-weight: 600; }
   nav :global(svg) { grid-row: 1 / 3; }
   nav small { color: var(--muted); font-weight: 450; }
-  nav a[aria-current], nav a:hover { background: #eaede4; border-color: var(--pine); }
+  nav a[aria-current], nav a:hover { background: #f2e8d6; border-color: var(--pine); }
   nav a[aria-current] { box-shadow: inset 0 0 0 1px var(--pine); }
   .item { display: grid; grid-template-columns: 66px 1fr auto; gap: 16px; align-items: center; font-size: .95rem; }
   .item span { overflow-wrap: anywhere; }

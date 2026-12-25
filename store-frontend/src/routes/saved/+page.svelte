@@ -5,9 +5,9 @@
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Saved pieces | Orma</title></svelte:head>
+<svelte:head><title>Saved perfumes | Perfumera</title></svelte:head>
 <div class="wrap section">
-  <div class="section-head"><h1>Saved pieces</h1><a class="link" href="/shop">Continue shopping</a></div>
+  <div class="section-head"><h1>Saved perfumes</h1><a class="link" href="/shop">Continue shopping</a></div>
   {#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
   {#if data.lines.length}
     <div class="grid">
@@ -22,7 +22,7 @@
   {:else}
     <div class="empty">
       <h2>Find something you love</h2>
-      <p>Use the heart on a piece to save it on this device.</p>
+      <p>Use the heart on a perfume to save it on this device.</p>
       <a class="button" href="/shop">Explore the collection</a>
     </div>
   {/if}

@@ -11,7 +11,7 @@
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Shopping bag | Orma</title></svelte:head>
+<svelte:head><title>Shopping bag | Perfumera</title></svelte:head>
 <div class="wrap section">
   <div class="section-head"><h1>Shopping bag</h1><a class="link" href="/shop">Continue shopping</a></div>
   {#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
@@ -19,7 +19,7 @@
     <div class="split">
       <div>
         {#each data.lines as { product, id, quantity } (id)}
-          {const name = $derived(product?.name ?? 'Unavailable piece')}
+          {const name = $derived(product?.name ?? 'Unavailable perfume')}
           <article>
             <div class="photo"><ProductImage image={product?.image ?? null} /></div>
             <div>
@@ -69,7 +69,7 @@
   {:else}
     <div class="empty">
       <h2>Your bag is empty</h2>
-      <p>Add a piece you love to get started.</p>
+      <p>Add a perfume you love to get started.</p>
       <a class="button" href="/shop">Shop the collection</a>
     </div>
   {/if}

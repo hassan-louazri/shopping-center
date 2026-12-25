@@ -8,7 +8,7 @@
   let query = $derived('?' + new URLSearchParams({ q: data.q, category: data.category }) + '&page=');
 </script>
 
-<svelte:head><title>Products | Orma shop desk</title></svelte:head>
+<svelte:head><title>Products | Perfumera shop desk</title></svelte:head>
 <div class="section-head">
   <h1>Products</h1>
   <a class="button small" href="/admin/products/new"><Plus /> Add product</a>

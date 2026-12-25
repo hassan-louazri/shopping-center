@@ -1,43 +1,34 @@
 <script lang="ts">
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-  import Plus from '@lucide/svelte/icons/plus';
   import Card from '#lib/Card.svelte';
+  import PerfumeScene from '#lib/PerfumeScene.svelte';
   import ProductImage from '#lib/ProductImage.svelte';
-  import { productUrl, money } from '#lib/catalog.ts';
+  import { articles, articleUrl } from '#lib/journal.ts';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
+  const story = articles[0];
 </script>
 
 <svelte:head>
-  <title>Orma | Furniture, lighting &amp; homewares</title>
-  <meta name="description" content="Discover the Orma collection of furniture, textiles, lighting and objects for your home. Choose delivery or studio pickup." />
+  <title>Perfumera | Perfumes inspired by North Africa and the Middle East</title>
+  <meta name="description" content="Explore woody, floral, fresh and amber perfumes. Compare notes, sizes and prices, then choose delivery or pickup." />
 </svelte:head>
 
-<section class="hero" aria-label="The living collection">
-  <div class="scene">
-    <ProductImage image="/images/room.webp" alt="A walnut lounge chair beside a cream lamp in afternoon sunlight" eager />
-    {#each data.products as item}
-      {#if item.image === '/images/lounge.webp' || item.image === '/images/dome.webp'}
-        <a class={['spot icon', { lamp: item.image.includes('dome') }]} href={productUrl(item.id)}
-          aria-label={'Shop ' + item.name}>
-          <Plus />
-          <span>{item.name} · {money(item.price, data.shop.currency)}</span>
-        </a>
-      {/if}
-    {/each}
-  </div>
+<section class="hero" aria-labelledby="collection">
   <div class="wrap hero-inner">
-    <div>
-      <p class="kicker">The living collection</p>
-      <h1>Made for<br /><em>slow living.</em></h1>
-      <a class="button light" href="/shop">Shop the collection <ArrowRight /></a>
+    <div class="copy">
+      <p class="kicker">The fragrance collection</p>
+      <h1 id="collection">From rose<br /> <em>to oud.</em></h1>
+      <p class="intro">Orange blossom, saffron and smoky woods. Discover perfumes inspired by North Africa and the Middle East.</p>
+      <a class="button light" href="/shop">Shop perfumes <ArrowRight /></a>
     </div>
+    <div class="scene"><PerfumeScene /></div>
   </div>
 </section>
 <section class="wrap section edit">
   <div class="section-head">
-    <h2>Selected pieces</h2>
+    <h2>Featured perfumes</h2>
     <a class="link" href="/shop">View all <ArrowUpRight /></a>
   </div>
   {#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
@@ -51,62 +42,54 @@
     <p class="muted">The next collection is on its way. Explore our journal in the meantime.</p>
   {/if}
 </section>
-<a class="wrap section story" href="/journal/reading-corner">
-  <div class="photo"><ProductImage image="/images/paper.webp" /></div>
+<a class="wrap section story" href={articleUrl(story.slug)}>
+  <div class="photo"><ProductImage image={story.image} /></div>
   <div class="story-content">
     <p class="kicker">From the journal</p>
-    <h2>A corner for reading</h2>
-    <p>How to bring a seat, a pool of light and a few quiet textures together.</p>
+    <h2>{story.title}</h2>
+    <p>{story.intro}</p>
     <span class="link">Read the story <ArrowUpRight /></span>
   </div>
 </a>
 
 <style>
-  .hero { position: relative; overflow: hidden; color: #fffcf2; background: #855331; }
-  .scene, .scene::after, .hero-inner { position: absolute; inset: 0; }
-  .scene::after { content: ''; pointer-events: none; background: linear-gradient(90deg, #32190891, #411f083e 37%, transparent 62%); }
-  .hero-inner { display: flex; align-items: center; position: relative; padding-block: 52px; min-height: clamp(440px, 38.46vw, 780px); pointer-events: none; }
-  .hero-inner > div { margin-left: 3.2%; }
-  .hero .kicker { display: flex; align-items: center; gap: 14px; letter-spacing: .18em; font-size: clamp(.7rem, .85vw, .87rem); }
-  .hero .kicker::before { content: ''; width: 34px; height: 1px; background: currentColor; }
-  h1 { font-size: clamp(4.8rem, 7vw, 8.7rem); font-weight: 390; letter-spacing: -.054em; line-height: .94; margin: .33em 0 .37em; }
-  em { font-weight: 380; }
-  .hero .button { pointer-events: auto; gap: 28px; min-height: 54px; }
-  .spot { z-index: 1; position: absolute; left: 62.3%; top: 55%; transform: translate(-50%, -50%);
-    background: #1a0f0740; border: 1px solid #fff8; color: white; backdrop-filter: blur(7px); height: 40px; width: 40px; }
-  .lamp { left: 84%; top: 34%; }
-  .spot span { position: absolute; top: calc(100% + 10px); padding: 10px 14px; border-radius: 3px; background: var(--paper);
-    color: var(--ink); font-size: .9rem; width: max-content; max-width: 235px; visibility: hidden; text-align: center; }
-  .spot:hover, .spot:focus-visible { color: var(--ink); background: var(--paper); }
-  .spot:hover span, .spot:focus-visible span { visibility: visible; }
+  .hero { overflow: hidden; color: #fff4df; background: radial-gradient(ellipse at 73% 56%, #8c402e, transparent 49%),
+    linear-gradient(114deg, #26121c 4%, #481c29 54%, #2e1019); }
+  .hero-inner { display: grid; grid-template-columns: 46% 54%; align-items: center; }
+  .copy { padding: clamp(44px, 4vw, 86px) 0; margin-left: 6%; z-index: 1; }
+  .scene { align-self: end; }
+  .hero .kicker { display: flex; align-items: center; gap: 14px; letter-spacing: .2em; font-size: clamp(.68rem, .81vw, .86rem); color: #f5ce91; }
+  .hero .kicker::before { content: ''; width: 35px; height: 1px; background: currentColor; }
+  h1 { font-size: clamp(4.6rem, 7.55vw, 9.3rem); font-weight: 390; letter-spacing: -.05em; line-height: .92; margin: .34em 0 .17em; }
+  em { color: #f7ca8b; font-weight: 365; }
+  .intro { font-size: clamp(1rem, 1.13vw, 1.25rem); line-height: 1.65; color: #f0ded4; max-width: 40ch; }
+  .hero .button { margin-top: 30px; gap: 32px; }
+  .hero .button:focus-visible { outline-color: #ffdda4; }
   .edit { margin-top: clamp(38px, 4.1vw, 72px); }
-  .story { display: grid; grid-template-columns: 1fr 1fr; align-items: center; background: #ebe7df; }
-  .photo { height: clamp(295px, 32vw, 560px); }
-  .photo :global(img) { object-fit: contain; mix-blend-mode: multiply; }
-  .story-content { padding: clamp(30px, 4vw, 82px); }
+  .story { display: grid; grid-template-columns: 42% 1fr; align-items: center; background: var(--sand); }
+  .photo { height: clamp(320px, 31vw, 520px); mix-blend-mode: multiply; }
+  .photo :global(img) { object-fit: contain; }
+  .story-content { padding: clamp(28px, 4vw, 82px); }
   .story h2 { margin-block: 28px 12px; }
-  .story p:not(.kicker) { max-width: 35ch; }
+  .story p:not(.kicker) { max-width: 43ch; }
   .story .link { margin-top: 32px; }
-  @media (max-width: 1000px) {
-    .hero-inner { min-height: 410px; }
-    .hero-inner > div { margin-left: 0; }
-    .scene { left: calc(41% - 450px); width: 1065px; }
-    .scene::after { background: linear-gradient(90deg, #351502ab 26%, transparent 80%); }
-    h1 { font-size: clamp(4rem, 8vw, 5.2rem); }
-    .spot.lamp { display: none; }
+  @media (max-width: 1040px) {
+    .copy { margin-left: 0; }
+    .scene { width: 117%; margin-left: -6%; }
+    h1 { font-size: clamp(3.8rem, 8.3vw, 5.4rem); }
   }
-  @media (max-width: 720px) {
-    .hero { background: #996038; }
-    .hero-inner { min-height: clamp(490px, 126vw, 655px); align-items: start; padding-top: 42px; }
-    .scene { width: 190%; inset: auto -16% 0 auto; height: 63%; }
-    .scene :global(img), .scene :global(svg:not(.lucide)) { object-position: 80% 50%; }
-    .scene::after { background: linear-gradient(#996038, #99603800 30%); }
-    .hero .kicker { font-size: .67rem; }
-    h1 { font-size: clamp(3.55rem, 12vw, 5rem); margin-block: .32em .36em; }
-    .hero .button { min-height: 46px; padding: 11px 18px; font-size: .9rem; }
-    .spot { display: none; }
+  @media (max-width: 760px) {
+    .hero { background: radial-gradient(ellipse at 50% 78%, #8c402e, transparent 53%), linear-gradient(#2c1220, #4e1e29); }
+    .hero-inner { display: flex; flex-direction: column; text-align: center; }
+    .copy { padding: 42px 0 14px; }
+    .hero .kicker { justify-content: center; font-size: .65rem; gap: 10px; }
+    .hero .kicker::before, .hero .kicker::after { content: ''; width: 18px; height: 1px; background: currentColor; }
+    h1 { font-size: clamp(3.55rem, 14vw, 5rem); }
+    .intro { margin-inline: auto; font-size: .94rem; max-width: 36ch; }
+    .hero .button { margin-top: 22px; min-height: 46px; padding: 11px 20px; font-size: .93rem; }
+    .scene { width: min(113%, 480px); flex-shrink: 0; margin: 0; align-self: center; }
     .story { grid-template-columns: 1fr; }
-    .photo { height: 240px; }
-    .story-content { padding-top: 12px; }
+    .photo { height: 260px; }
+    .story-content { padding-top: 18px; }
   }
 </style>

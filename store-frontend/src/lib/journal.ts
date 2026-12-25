@@ -1,42 +1,42 @@
 export const articles = [
   {
-    slug: 'reading-corner',
-    title: 'A corner for reading',
-    image: '/images/paper.webp',
-    alt: 'Ivory paper lamp on three short feet',
-    intro: 'Pull a chair a little away from the wall, turn it towards the light and sit down. Where would your hand naturally put a cup? That’s where the table goes.',
+    slug: 'rose-three-ways',
+    title: 'Rose, three ways',
+    image: '/images/ward.webp',
+    alt: 'A ruby glass perfume bottle with a brass collar',
+    intro: 'A rose can smell like crushed petals, warm incense or clean linen. The quickest way to choose between them is to look at the notes that keep the rose company.',
     sections: [
-      ['Start with the seat', 'Before ordering a chair, mark out its footprint on the floor with paper. Give the front of it enough room to stretch your legs. Check the space with the door wide open and the curtains drawn. A comfortable corner still has to work with the rest of the room.'],
-      ['Put the light on the page', 'Sit with a book open in your lap. Try a shaded lamp just behind one shoulder, angled so that you see a pool of light across both pages without seeing the bulb. A glowing paper lamp across the room keeps the contrast gentle.'],
-      ['Give everything a place', 'Measure the height of the chair arm from the floor. A side table close to that height means you can put the book down without leaning. Leave a clear spot for a glass and keep a throw within reach. Try the arrangement for a few evenings before adding anything else.']
+      ['Rose and pink pepper', 'Imagine opening a box of rose petals just as someone cracks a peppercorn. Ward Atlas pairs that bright, dry edge with a softer musk. Start here if you like the scent of flowers in a cool room.'],
+      ['Rose and oud', 'For a deeper rose, try Taif Nocturne. Incense and dark wood move the scent away from fresh petals and towards the warmth of a room after sunset. Give the fragrance time to settle before deciding.'],
+      ['Rose and jasmine', 'Yasmin El Nil puts jasmine first. Rose adds a little roundness and white musk softens the edges. If you prefer a floral blend to a single flower, compare this one with Ward Atlas on separate paper strips.']
     ],
-    category: 'Lighting'
+    category: 'Floral'
   },
   {
-    slug: 'living-with-wood',
-    title: 'Living with walnut',
-    image: '/images/round.webp',
-    alt: 'A round walnut side table with a wide pedestal',
-    intro: 'Walnut can look almost black in a shaded hall and turn honey brown by a window. Take a small sample through the room before deciding what sits beside it.',
+    slug: 'choosing-woods',
+    title: 'How to choose a woody perfume',
+    image: '/images/layl.webp',
+    alt: 'A dark amber perfume bottle with a fluted cap',
+    intro: 'Start with a familiar smell. Is it the dry edge of a freshly sharpened pencil, the softness of polished wood or a ribbon of smoke in the air?',
     sections: [
-      ['Find a common undertone', 'Lay a sample next to the floor in daylight. If the two woods compete, try a plain woven rug between them. A pale ground gives the legs of a dark chair a clear outline.'],
-      ['Repeat one detail', 'A small tray can echo a table on the other side of the room. Match the colour of the grain or the curve of the edge. Either gives the eye something familiar without filling the room with identical finishes.'],
-      ['Look after the surface', 'Dust with a soft dry cloth and lift objects instead of sliding them. Blot spills promptly. Use coasters under drinks and keep hot dishes on trivets. Check the maker’s care instructions before using polish or oil, as different finishes need different treatment.']
+      ['For a dry finish', 'Try the cedar and vetiver in Sidr Wood. The honey note rounds out the sharp edges while keeping the dry grain of the wood in focus.'],
+      ['For a soft finish', 'Jabal Santal pairs creamy sandalwood with sage. On a strip, notice how the green opening gives way to the warmer leather note.'],
+      ['For a smoky finish', 'Layl Oud takes its cue from a glass of strong tea beside a smouldering incense burner. Compare it with Sidr Wood after half an hour. Both feature cedar, but the tea and oud give Layl its darker character.']
     ],
-    category: 'Furniture'
+    category: 'Woody'
   },
   {
-    slug: 'layering-textiles',
-    title: 'Stripes, checks and a plain weave',
-    image: '/images/weave.webp',
-    alt: 'Rolled rust and cream checked runner with short fringe',
-    intro: 'A stripe and a check can share the same room. Start with the colour that appears in both and let it lead the rest of the palette.',
+    slug: 'orange-blossom',
+    title: 'Orange blossom in the courtyard',
+    image: '/images/zahr.webp',
+    alt: 'A green glass perfume bottle with a cream label',
+    intro: 'The idea behind Zahr Neroli is a shaded courtyard in Tunis. There is a mint sprig in the glass, a curl of peel on the table and the scent of white flowers in the air.',
     sections: [
-      ['Change the scale', 'On a table with wide checks, try a napkin with a very fine stripe. Step back to the doorway. If both patterns still seem equally busy, replace the smaller one with plain linen.'],
-      ['Keep one area quiet', 'A plain cushion or throw gives a bold pattern room to stand out. Look at the texture up close. A soft knit can sit beside a flat woven cover even when both are the same shade.'],
-      ['Use the pieces you own', 'Gather your favourite textiles in one spot. Fold each to show a hand-sized swatch. Try them side by side in the morning and again after sunset. The most useful purchase might be a single colour that ties the others together.']
+      ['The first impression', 'On the first spray, look for the bitter edge of the peel. The mint gives it a cool green lift, like the scent left on your fingers after tearing a leaf.'],
+      ['Wait for the flower', 'Come back to the strip once the citrus has softened. The orange blossom is easier to pick out now, somewhere between a white flower and a spoonful of honey.'],
+      ['Compare it with the coast', 'Tanger Matin takes a different route from citrus to green. Its fig leaf and salt notes bring out a breezier side of the same fragrance family. Try them side by side and see which one draws you back.']
     ],
-    category: 'Textiles'
+    category: 'Fresh'
   }
 ];
 

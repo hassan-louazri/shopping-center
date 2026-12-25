@@ -2,7 +2,7 @@
   import { page } from '$app/state';
 </script>
 
-<svelte:head><title>{page.status} | Orma</title></svelte:head>
+<svelte:head><title>{page.status} | Perfumera</title></svelte:head>
 <div class="wrap empty">
   <p class="kicker">{page.status}</p>
   <h1>{page.status === 404 ? 'Page not found' : 'We hit a snag'}</h1>

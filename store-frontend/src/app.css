@@ -21,13 +21,13 @@
 }
 
 :root {
-  --ink: #24251f;
-  --muted: #66665d;
-  --pine: #303d2f;
-  --paper: #fcfbf8;
-  --sand: #f1eee7;
-  --line: #dedcd4;
-  --rust: #963819;
+  --ink: #2c191e;
+  --muted: #705e59;
+  --pine: #351b25;
+  --paper: #fdfaf5;
+  --sand: #f3ece2;
+  --line: #e1d7ca;
+  --rust: #90401f;
   --gutter: clamp(20px, 5.4vw, 104px);
   --serif: 'Newsreader', Georgia, serif;
   font: 400 100%/1.55 'DM Sans', system-ui, sans-serif;
@@ -77,14 +77,14 @@ p + p { margin-top: 1em; }
 .kicker { font-size: .745rem; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; }
 .muted { font-size: .92rem; color: var(--muted); }
 .alert { padding: 14px 18px; border-left: 3px solid var(--rust); background: #f9ece4; color: #7a2912; }
-.success { border-color: var(--pine); color: var(--pine); background: #e6ecdf; }
+.success { border-color: var(--pine); color: var(--pine); background: #f2e8d6; }
 .error { color: var(--rust); }
 .empty { text-align: center; display: grid; justify-items: center; gap: 20px; padding-block: 10vh; }
 .empty p { max-width: 44ch; }
 .button, .link, .icon { display: inline-flex; justify-content: center; font-weight: 550; }
 .button { border-radius: 3px; gap: 24px; background: var(--pine); color: white; font-size: .98rem; min-height: 52px; padding: 13px 24px; line-height: 1.45; }
 .button svg, .link svg { width: 1.1rem; height: 1.1rem; }
-.button:hover:not(:disabled) { background: #192919; color: white; }
+.button:hover:not(:disabled) { background: #5b2b32; color: white; }
 .button.light { color: var(--ink); background: var(--paper); }
 .button.light:hover { background: #ece9dd; color: var(--ink); }
 .button.outline { background: transparent; color: var(--pine); border: 1px solid currentColor; }
