@@ -10,7 +10,7 @@ try {
   const pid = Number(await readFile(new URL('../../.shop/dev/db/mongod.lock', import.meta.url), 'utf8'));
   assert.ok(pid > 0, 'Start ./scripts/dev first');
   const host = '127.0.0.1:27078';
-  const client = await MongoClient.connect('mongodb://' + host + '/shop_dev?directConnection=true', {
+  const client = await MongoClient.connect('mongodb://' + host + '/perfumera_dev?directConnection=true', {
     serverSelectionTimeoutMS: 3500
   });
   try {

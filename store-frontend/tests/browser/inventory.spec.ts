@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import { createCustomer, createStaff } from './accounts.ts';
 
 test('a buyer without JavaScript reserves the last unit of a new product until staff cancel', async ({ page, browser, baseURL }) => {
-  const name = 'Apron ' + crypto.randomUUID().slice(0, 8);
+  const name = 'Iris ' + crypto.randomUUID().slice(0, 8);
   await createStaff(page);
   await page.goto('/admin/products/new');
   await page.getByLabel('Product name').fill(name);
-  await page.getByLabel('Category').fill('Kitchen');
+  await page.getByLabel('Category').fill('Powdery');
   await page.getByLabel('Price (EUR)').fill('16.20');
   await page.getByLabel('Available stock').fill('1');
   await page.getByRole('button', { name: 'Create product' }).click();
@@ -50,7 +50,7 @@ test('a buyer without JavaScript reserves the last unit of a new product until s
 });
 
 test('staff manage a product while a shopper has it in the bag', async ({ page, browser, baseURL }) => {
-  const name = 'Oak box ' + crypto.randomUUID().slice(0, 8);
+  const name = 'Gardenia ' + crypto.randomUUID().slice(0, 8);
   const context = await browser.newContext({ baseURL });
   const staff = await context.newPage();
   try {
@@ -58,14 +58,14 @@ test('staff manage a product while a shopper has it in the bag', async ({ page, 
     await staff.getByRole('link', { name: 'Products' }).click();
     await staff.getByRole('link', { name: 'Add product' }).click();
     await staff.getByLabel('Product name').fill(name);
-    await staff.getByLabel('Category').fill('Storage');
+    await staff.getByLabel('Category').fill('White florals');
     await staff.getByLabel('Price (EUR)').fill('48.25');
     await staff.getByLabel('Available stock').fill('2');
-    await staff.getByLabel('Description').fill('A lidded box for the hallway.');
+    await staff.getByLabel('Description').fill('A white floral perfume with notes of gardenia.');
     await staff.getByLabel('Image URL').fill('http://example.test');
     await staff.getByRole('button', { name: 'Create product' }).click();
     await expect(staff.getByRole('alert')).toContainText('HTTPS');
-    await staff.getByLabel('Image URL').fill('/images/tray.webp');
+    await staff.getByLabel('Image URL').fill('/images/sahara.webp');
     await staff.getByRole('button', { name: 'Create product' }).click();
     await expect(staff.getByText('Product saved.')).toBeVisible();
     const edit = staff.url().split('?')[0];
@@ -73,7 +73,7 @@ test('staff manage a product while a shopper has it in the bag', async ({ page, 
     await stale.goto(edit);
     await createCustomer(page);
     expect((await page.goto(edit))?.status()).toBe(403);
-    await page.goto('/shop?category=Storage');
+    await page.goto('/shop?category=White+florals');
     await page.getByRole('button', { name: 'Add ' + name + ' to bag' }).click();
     await expect(page.getByRole('complementary')).toContainText('€48.25');
     await page.getByRole('link', { name: 'Checkout' }).click();

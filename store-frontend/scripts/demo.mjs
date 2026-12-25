@@ -1,44 +1,51 @@
 import { Decimal128, Long } from 'mongodb';
 
 // Deliberately fictional products. Keep these names, stock counts and prices out of production.
-const pieces = [
-  ['lounge', 'Sora Lounge Chair', 'Furniture', '645', 6,
-    'A low, deep seat in toasted amber velvet, framed in solid walnut. Wide arms leave just enough room to rest a book.\n\n78 × 82 × 72 cm · Seat height 38 cm'],
-  ['dome', 'Noma Table Lamp', 'Lighting', '165', 10,
-    'A glossy cream dome casts a warm circle of light onto a book or bedside table. A matching tapered base keeps the footprint small.\n\nØ 32 × 40 cm · E14 LED bulb sold separately'],
-  ['vessel', 'Etta Clay Vessel', 'Décor', '79', 4,
-    'A rounded stoneware vessel with a pair of loop handles and a speckled sand finish. Display it alone or with dried stems.\n\nØ 24 × 27 cm · For dry arrangements'],
-  ['linen', 'Lino Stripe Cushion', 'Textiles', '49.50', 14,
-    'Natural linen, a soft fringed edge and three fine charcoal stripes. Includes a cotton-covered insert and a removable zip cover.\n\n50 × 50 cm · Cold wash cover separately'],
-  ['round', 'Toma Side Table', 'Furniture', '225', 9,
-    'A round walnut table with a pedestal base and a satin finish. Sized for a reading lamp, a cup and your current book.\n\nØ 42 × 48 cm · Wipe with a soft cloth'],
-  ['throw', 'Moss Knit Throw', 'Textiles', '95', 8,
-    'A soft olive wool blend with a chunky knit and twisted fringe. Fold it across a bench or keep it close on chilly evenings.\n\n130 × 180 cm · Hand wash cold'],
-  ['glass', 'Olive Glass Bowl', 'Décor', '69', 5,
-    'Ribbed olive glass with a low pedestal. The fluted sides pick up light from a window and cast a green shadow across the table.\n\nØ 26 × 13 cm · Hand wash'],
-  ['stool', 'Koa Oak Stool', 'Furniture', '145', 7,
-    'A small solid oak stool with three rounded legs and a gently curved seat. The grain runs through a clear oil finish.\n\nØ 32 × 38 cm · Indoor use'],
-  ['paper', 'Yori Paper Lamp', 'Lighting', '105', 5,
-    'A fine wire frame and layers of ivory paper diffuse the light into a soft glow. A quiet companion to a brighter task lamp.\n\nØ 30 × 46 cm · E14 LED bulb sold separately'],
-  ['tray', 'Miro Walnut Tray', 'Décor', '65', 18,
-    'A shallow carved tray for keys, small objects or a pair of cups. The raised edge follows the grain of the wood.\n\n34 × 16 × 3 cm · Wipe clean'],
-  ['pitcher', 'Cobalt Pitcher', 'Décor', '85', 0,
-    'A curved ceramic pitcher with a deep blue gloss glaze and generous ear handle. Use it at the breakfast table or for a small bunch of flowers.\n\n1.2 L · Hand wash'],
-  ['weave', 'Alba Check Runner', 'Textiles', '89', 11,
-    'Brick and oat checks woven in cotton, finished with a short fringe. A warm accent for the centre of a long dining table.\n\n40 × 155 cm · Machine wash cold']
+/** @type {[string, string, string, string, number, string, string][]} */
+const perfumes = [
+  ['layl', 'Layl Oud', 'Woody', '78', 6, 'Oud · Black tea · Cedar',
+    'A curl of smoke over strong black tea. Dark oud settles into the dry warmth of cedar.'],
+  ['ward', 'Ward Atlas', 'Floral', '58', 10, 'Rose · Pink pepper · Musk',
+    'A peppery opening gives way to Damask rose, with the soft, powdery finish of musk.'],
+  ['zahr', 'Zahr Neroli', 'Fresh', '42', 4, 'Neroli · Bitter orange · Mint',
+    'Bitter orange peel and crushed mint brighten a heart of orange blossom. Inspired by the courtyards of Tunis.'],
+  ['dune', 'Ambre Dune', 'Amber', '49.50', 14, 'Amber · Saffron · Vanilla',
+    'Bright threads of saffron cut through vanilla and warm amber. A soft scent for the last light of the day.'],
+  ['taif', 'Taif Nocturne', 'Floral', '68', 9, 'Rose · Incense · Oud',
+    'A velvet rose with a smoky edge. Incense lingers as the flowers fade and a dark wood note emerges.'],
+  ['sidr', 'Sidr Wood', 'Woody', '54', 8, 'Cedar · Honey · Vetiver',
+    'Dry cedar shavings, a spoonful of honey and the earthy edge of vetiver. A quiet scent with little sweetness.'],
+  ['souk', 'Souk des Épices', 'Amber', '56', 5, 'Cardamom · Cinnamon · Benzoin',
+    'Freshly split cardamom and cinnamon on a warm resin base. Inspired by the spice stalls of Marrakesh.'],
+  ['tanger', 'Tanger Matin', 'Fresh', '39', 7, 'Bergamot · Fig leaf · Sea salt',
+    'A sharp citrus opening mellows into green fig leaves and a trace of salt on the breeze.'],
+  ['yasmin', 'Yasmin El Nil', 'Floral', '46', 5, 'Jasmine · Rose · White musk',
+    'Jasmine in the foreground, a hint of rose behind it. Soft white musk carries the flowers into the evening.'],
+  ['sahara', 'Sahara Gold', 'Amber', '65', 18, 'Dates · Orange blossom · Amber',
+    'A rich date accord softened by airy orange blossom, with a warm amber finish.'],
+  ['bahar', 'Bahar', 'Fresh', '44', 0, 'Lemon · Basil · Sea salt',
+    'A fresh green scent with crushed basil, bright lemon zest and a clean, salty finish.'],
+  ['jabal', 'Jabal Santal', 'Woody', '62', 11, 'Sandalwood · Sage · Leather',
+    'A dry sage opening, creamy sandalwood and a trace of worn leather. Inspired by the paths of the Atlas Mountains.']
 ];
 
+/** @param {import('mongodb').Db} db */
 export async function seed(db) {
-  if (!/^shop_(dev|test_[a-z0-9_]+)$/.test(db.databaseName)) throw new Error('Expected a local demo database');
-  if (await db.collection('products').findOne({}, { projection: { _id: 1 } })
-      || await db.collection('demo').findOne({ _id: 'seeded' })) return;
+  if (!/^(perfumera_dev|shop_test_[0-9]+)$/.test(db.databaseName)) throw new Error('Expected a local demo database');
+  /** @type {import('mongodb').Collection<{_id: string}>} */
+  const marker = db.collection('demo');
+  /** @type {import('mongodb').Collection<{_id: string}>} */
+  const catalog = db.collection('products');
+  if (await catalog.findOne({}, { projection: { _id: 1 } })
+      || await marker.findOne({ _id: 'seeded' })) return;
 
-  const products = pieces.map(([key, name, category, price, quantity, description], index) => ({
-    _id: String(index + 1).padStart(2, '0') + '-' + key, name, category, description,
+  const products = perfumes.map(([key, name, category, price, quantity, notes, story], index) => ({
+    _id: String(index + 1).padStart(2, '0') + '-' + key, name, category,
+    description: 'Eau de parfum · 50 ml\n' + notes + '\n\n' + story,
     image: '/images/' + key + '.webp', price: Decimal128.fromString(price), quantity,
     featured: index < 4, version: Long.ZERO
   }));
-  await db.collection('products').insertMany(products);
-  await db.collection('demo').insertOne({ _id: 'seeded' });
-  console.log('Added 12 sample products.');
+  await catalog.insertMany(products);
+  await marker.insertOne({ _id: 'seeded' });
+  console.log('Added 12 sample perfumes.');
 }

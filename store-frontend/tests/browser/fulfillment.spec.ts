@@ -5,7 +5,7 @@ for (const method of ['pickup', 'delivery']) {
   test('a shop can fulfill a ' + method + ' order and record cash once', async ({ page, browser, baseURL }) => {
     await createCustomer(page);
     expect((await page.goto('/admin'))?.status()).toBe(403);
-    await page.goto('/product/09-paper');
+    await page.goto('/product/09-yasmin');
     await page.getByRole('button', { name: 'Add to bag' }).click();
     await page.getByRole('link', { name: 'Checkout' }).click();
     if (method === 'pickup') {
@@ -23,14 +23,14 @@ for (const method of ['pickup', 'delivery']) {
       const staff = await context.newPage();
       await createStaff(staff);
       await staff.getByRole('link', { name: new RegExp(ref) }).click();
-      await expect(staff.getByText('Yori Paper Lamp')).toBeVisible();
+      await expect(staff.getByText('Yasmin El Nil')).toBeVisible();
       await expect(staff.getByText('+212 600-123-456')).toBeVisible();
       await expect(staff.locator('time')).toHaveCount(0);
       await staff.emulateMedia({ media: 'print' });
       await expect(staff.getByRole('banner')).toHaveCount(0);
       await expect(staff.getByText('Start preparing')).toBeHidden();
       await expect(staff.getByText('Cancel order')).toBeHidden();
-      await expect(staff.getByText('Yori Paper Lamp')).toBeVisible();
+      await expect(staff.getByText('Yasmin El Nil')).toBeVisible();
       await expect(staff.getByText('Order total')).toBeVisible();
       await staff.emulateMedia({ media: 'screen' });
       if (method === 'delivery') await expect(staff.getByText('12 Test Lane, Paris, France')).toBeVisible();

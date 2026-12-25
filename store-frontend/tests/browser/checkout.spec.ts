@@ -8,8 +8,8 @@ async function addItem(page: Page, name: string) {
 }
 
 test('a guest can register with a full bag, pay on delivery and cancel before preparation', async ({ page }) => {
-  await addItem(page, 'Sora Lounge Chair');
-  await addItem(page, 'Lino Stripe Cushion');
+  await addItem(page, 'Layl Oud');
+  await addItem(page, 'Ambre Dune');
   await page.getByRole('link', { name: 'Checkout', exact: true }).click();
   await expect(page).toHaveURL(/sign-in\?next=/);
   await page.getByRole('link', { name: 'Create account' }).click();
@@ -19,12 +19,12 @@ test('a guest can register with a full bag, pay on delivery and cancel before pr
   await page.getByLabel('Password').fill(crypto.randomUUID());
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page).toHaveURL('/checkout');
-  await expect(page.getByRole('complementary')).toContainText('€699');
+  await expect(page.getByRole('complementary')).toContainText('€132');
   await page.getByLabel('Country').selectOption('Morocco');
   await page.getByLabel('Delivery address').fill('14 Example St, Rabat');
   await page.getByRole('button', { name: 'Place order' }).click();
   await expect(page.getByText(/Order received/)).toBeVisible();
-  await expect(page.getByText('€699 due in cash on delivery.')).toBeVisible();
+  await expect(page.getByText('€132 due in cash on delivery.')).toBeVisible();
   await expect(page.getByText('14 Example St, Rabat, Morocco')).toBeVisible();
   await expect(page.getByLabel('Shopping bag, 0')).toBeVisible();
   await page.getByRole('link', { name: 'View all orders' }).click();
@@ -37,7 +37,7 @@ test('a guest can register with a full bag, pay on delivery and cancel before pr
 
 test('a session timeout preserves pickup and requires another explicit order confirmation', async ({ page, context }) => {
   const { email, password } = await createCustomer(page);
-  await addItem(page, 'Miro Walnut Tray');
+  await addItem(page, 'Sahara Gold');
   await page.goto('/checkout?method=PICKUP');
   const key = await page.locator('input[name=requestId]').inputValue();
   await context.clearCookies({ name: 'session' });
@@ -54,16 +54,16 @@ test('a session timeout preserves pickup and requires another explicit order con
 
 test('pickup, stale quote rejection and recovery after a lost response', async ({ page, context }) => {
   await createCustomer(page);
-  await addItem(page, 'Miro Walnut Tray');
+  await addItem(page, 'Sahara Gold');
   await page.getByRole('link', { name: 'Checkout', exact: true }).click();
   await page.getByRole('link', { name: /Studio pickup/ }).click();
   await expect(page).toHaveURL(/method=PICKUP/);
   await expect(page.getByLabel('Delivery address')).toHaveCount(0);
   await expect(page.getByRole('complementary')).toContainText('€65');
-  const cookies = (await context.cookies()).filter(cookie => ['bag', 'checkout'].includes(cookie.name));
+  const cookies = (await context.cookies()).filter(cookie => ['perfumera_bag', 'perfumera_checkout'].includes(cookie.name));
   await page.locator('input[name=offer]').evaluate((input: HTMLInputElement) => {
     const quote = JSON.parse(input.value);
-    quote.items['10-tray'].price = 50;
+    quote.items['10-sahara'].price = 50;
     input.value = JSON.stringify(quote);
   });
   await page.getByRole('button', { name: 'Place order' }).click();
@@ -81,9 +81,9 @@ test('pickup, stale quote rejection and recovery after a lost response', async (
 
 test('a lost confirmation survives sign-out without exposing the receipt to another customer', async ({ page, context }) => {
   const { email, password } = await createCustomer(page);
-  await addItem(page, 'Miro Walnut Tray');
+  await addItem(page, 'Sahara Gold');
   await page.goto('/checkout?method=PICKUP');
-  const pending = (await context.cookies()).filter(c => ['bag', 'checkout'].includes(c.name));
+  const pending = (await context.cookies()).filter(c => ['perfumera_bag', 'perfumera_checkout'].includes(c.name));
   await page.getByRole('button', { name: 'Place order' }).click();
   await expect(page.getByText(/Order received/)).toBeVisible();
   const receipt = page.url();
@@ -116,7 +116,7 @@ test('comparing pickup and delivery preserves the edited address through to the 
   await page.getByRole('button', { name: 'Save details' }).click();
   await expect(page.getByText('Contact details saved.')).toBeVisible();
 
-  await addItem(page, 'Miro Walnut Tray');
+  await addItem(page, 'Sahara Gold');
   await page.goto('/checkout');
   await expect(page.getByLabel('Delivery address')).toHaveValue('22 Sample Street, Tokyo');
   await page.getByLabel('Country').selectOption('Morocco');
@@ -134,7 +134,7 @@ test('comparing pickup and delivery preserves the edited address through to the 
 
 test('switching accounts during pickup discards the previous delivery draft', async ({ page, context }) => {
   await createCustomer(page);
-  await addItem(page, 'Miro Walnut Tray');
+  await addItem(page, 'Sahara Gold');
   await page.goto('/checkout');
   await page.getByLabel('Country').selectOption('Morocco');
   await page.getByLabel('Delivery address').fill('14 Example St, Rabat');
@@ -155,7 +155,7 @@ test('an unsupported profile address stays on file but cannot be used at checkou
   await page.getByLabel('Delivery address').fill('22 Sample Street, Toronto');
   await page.getByRole('button', { name: 'Save details' }).click();
   await expect(page.getByText('Contact details saved.')).toBeVisible();
-  await addItem(page, 'Miro Walnut Tray');
+  await addItem(page, 'Sahara Gold');
   await page.goto('/checkout?method=PICKUP');
   await page.getByRole('link', { name: /Home delivery/ }).click();
   await expect(page.getByText(/outside our delivery area/)).toBeVisible();
