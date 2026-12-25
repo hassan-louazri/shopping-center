@@ -5,12 +5,13 @@
   import Store from '@lucide/svelte/icons/store';
   import Save from '#lib/Save.svelte';
   import ProductImage from '#lib/ProductImage.svelte';
-  import { money, shopUrl } from '#lib/catalog.ts';
+  import { money, perfumeDetails, shopUrl } from '#lib/catalog.ts';
   import { MAX_QUANTITY } from '#lib/bag.ts';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
   let item = $derived(data.product);
+  let bottle = $derived(perfumeDetails(item));
 </script>
 
 <svelte:head>
@@ -31,7 +32,10 @@
     <div class="stack">
       <p class="kicker">{item.category || 'The collection'}</p>
       <h1>{item.name}</h1>
-      <p class="price">{money(item.price, data.shop.currency)}</p>
+      <p class="price">
+        {money(item.price, data.shop.currency)}
+        {#if bottle}<span class="muted">{money(bottle.per100, data.shop.currency)} per 100 ml</span>{/if}
+      </p>
       {#if item.description}<p class="description">{item.description}</p>{/if}
       {#if item.quantity}
         <p class="stock">{item.quantity <= 5 ? 'Only ' + item.quantity + ' left' : 'In stock'}</p>
@@ -64,7 +68,7 @@
   .save { position: absolute; top: 18px; right: 18px; }
   .stack { max-width: 500px; }
   h1 { font-size: clamp(2.5rem, 4vw, 4.5rem); }
-  .price { font-size: 1.36rem; font-weight: 500; }
+  .price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; font-size: 1.36rem; font-weight: 500; }
   .description { line-height: 1.75; white-space: pre-line; }
   .stack > p { margin: 0; }
   .stock { color: var(--pine); font-weight: 550; font-size: .9rem; }

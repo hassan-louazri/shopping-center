@@ -19,6 +19,17 @@ export function money(value: number, currency: string) {
   }).format(value);
 }
 
+// Only the optional bottle heading drives comparisons. Checkout always uses the product price.
+export function perfumeDetails({ description, price }: Pick<Product, 'description' | 'price'>) {
+  const [heading, notes = ''] = (description ?? '').split(/\r?\n/, 2);
+  const match = /^(?:Eau de parfum|Eau de toilette|Eau de cologne|Parfum|Extrait de parfum) · ([1-9]\d{0,3}) ml$/i.exec(heading);
+  if (!match) return;
+  const ml = Number(match[1]);
+  const cents = Math.round(price * 100);
+  return { ml, notes: notes.includes(' · ') && notes.length <= 80 ? notes : '',
+    per100: Math.round(cents * 100 / ml) / 100 };
+}
+
 export const sortOptions = {
   featured: 'Featured', low: 'Price, low to high', high: 'Price, high to low', name: 'Name, A to Z'
 };

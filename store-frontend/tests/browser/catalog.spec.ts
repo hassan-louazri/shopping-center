@@ -5,11 +5,15 @@ test('each card has one named link that also covers its illustration', async ({ 
   await expect(page).toHaveTitle(/^Perfumera \|/);
   await page.getByRole('link', { name: 'Shop perfumes' }).click();
   const card = page.getByRole('article').filter({ hasText: 'Ward Atlas' });
+  await expect(card).toContainText('Rose · Pink pepper · Musk');
+  await expect(card).toContainText('€58 / 50 ml');
   await expect(card.getByRole('link')).toHaveCount(1);
   await expect(card.getByRole('link')).toHaveAccessibleName('Ward Atlas');
   await expect(page.getByRole('link', { name: 'Bahar', exact: true })).toHaveAccessibleDescription('Sold out');
   await card.click({ position: { x: 48, y: 64 } });
   await expect(page).toHaveURL('/product/02-ward');
+  await expect(page.getByText('€116 per 100 ml')).toBeVisible();
+  await expect(page.getByText(/Eau de parfum · 50 ml/)).toBeVisible();
 });
 
 test('mobile navigation stays usable without client scripting', async ({ browser, baseURL }) => {
