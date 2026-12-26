@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unset PGPASSWORD PGSERVICE PGHOSTADDR PGOPTIONS
+export PGHOST=127.0.0.1 PGPORT=5432 PGDATABASE=perfumera PGTZ=UTC
+export PGPASSFILE="$PWD/.shop/.pgpass" PGCONNECT_TIMEOUT=5
+
+for schema in dev test; do
+  psql -Xwq -U "perfumera_$schema" -v target="$schema" -f database/tests/catalog.sql
+done
+
+schema_definition() {
+  local schema=$1
+  # Older 18.x clients dump the server's per-relation attribute version.
+  pg_dump -w --schema-only --strict-names -U "perfumera_$schema" -n "$schema" |
+    sed -E -e '/^--/d' -e '/^\\(un)?restrict /d' \
+      -e '/^ALTER TABLE ONLY .* ALTER COLUMN .* SET \(pg_attver=[0-9]+\);$/d' \
+      -e "s/\\b$schema\\./shop./g" -e "s/SCHEMA $schema([ ;])/SCHEMA shop\\1/g" \
+      -e "s/\\bperfumera_$schema\\b/shop_owner/g"
+}
+
+development=$(schema_definition dev)
+testing=$(schema_definition test)
+if [[ "$development" != "$testing" ]]; then
+  diff -u --label dev --label test <(printf '%s\n' "$development") <(printf '%s\n' "$testing")
+  exit 1
+fi
+echo 'Schema-only dumps match'
+psql -Xwq -U perfumera_test -v rehearsing=false -f database/tests/integrity.sql
+python3 database/tests/races.py
+python3 database/erd.py --check

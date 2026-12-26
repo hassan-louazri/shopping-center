@@ -10,7 +10,20 @@ Run `./scripts/check` from the repository root with development stopped. Use the
 4. Drive the shop in Chromium. Check discovery, saved items, registration and sign-in, profile updates, customer and staff permissions, delivery, pickup, printable receipts, cancellation, duplicate prevention, stale edits, last-unit inventory, narrow screens, keyboard navigation and automated accessibility. The customer and operator run in separate contexts for handoff. Stop the test database. Expect Spring liveness to stay up and both readiness endpoints to return 503. Restart MongoDB and check the shop recovers. Stop Spring and check the storefront response and order guidance during an API outage.
 5. With writers stopped, dump the test database to a compressed in-memory archive. Restore it to a fresh namespace and compare BSON documents and indexes for every collection. Clean up both test databases on success. Stop only services owned by the launcher.
 
-The launcher clears inherited `SPRING_*` settings in its own process and starts its local API with classpath configuration. The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure. PostgreSQL, hosted email, Vercel and remote media storage are outside this drill.
+The launcher clears inherited `SPRING_*` settings in its own process and starts its local API with classpath configuration. The full check uses no public shop or development database. It may leave synthetic data after an interrupted run. A fresh run uses a unique database name. Development data in `.shop/dev/db` persists. Never point integration tests at customer infrastructure. PostgreSQL, Cloudflare and Resend are outside this drill.
+
+## PostgreSQL schema
+
+Run **`./scripts/check-postgres`** at the repository root. It takes about 2 seconds locally with PostgreSQL running. Use the [two local logins](DOCKER.md#connect-from-the-host), Bash, PostgreSQL 18 client tools and Python 3.10+ with the standard library. No installation, application processes or Docker administrator access are required for these checks.
+
+1. [Catalog checks](../database/tests/catalog.sql) validate targets, ownership, constraints, triggers, indexes and cross-schema denial. Schema-only dumps must match after normalizing schema and owner names, random dump guards and [server-generated attribute versions](https://www.postgresql.org/message-id/E1xQQFr-000000003OT-3txh%40gemulon.postgresql.org) emitted by the older 18.3 client.
+2. [Integrity tests](../database/tests/integrity.sql) write synthetic rows to every table in `test`. They check SQLSTATEs for invalid data, compare frozen receipts and allocations, exercise guest pickup, delivery, discounts, dispatch, collection, remittance, returns and refunds, force deferred checks and roll back.
+3. [Concurrent sessions](../database/tests/races.py) wait for real blocking before releasing the first writer. Last-unit reservation, duplicate checkout and confirmation versus expiry must each have one winner. These tests commit uniquely tagged fixtures for visibility and remove only their own rows. An interrupted process can leave `race-` fixtures. Inspect them before any cleanup. Run one suite at a time.
+4. [The ERD checker](../database/erd.py) regenerates in memory and compares every SVG with the live schema, including links and column membership. Run `python3 database/erd.py` after an intentional schema change.
+
+During the [empty-schema rehearsal](database/SCHEMA.md#apply-and-verify), [query plans](../database/tests/plans.sql) used 10,000 orders, 5,000 articles and 5,000 settlements. The planner chose indexes for buyer history, staff queue, deadlines, receipt slug, checkout retry, active allocations, carrier balances, article slug and scheduled publication. Recheck with representative workloads before tuning.
+
+The suite verifies database behavior and example SQL transactions. It cannot prove Spring authorization, promotion ordering, cumulative refund limits, browser recovery or production capacity. A populated restore to an independent instance remains part of [migration acceptance](decisions/002-perfumera.md#postgresql-acceptance-criteria).
 
 ## Perfumera preview
 

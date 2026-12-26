@@ -17,10 +17,18 @@ The design draws on Middle Eastern and North African motifs. The preview include
 
 A clean snapshot at `7ddbf93` passed 306 Java tests including 33 MongoDB integration cases, 14 Node tests and 32 Chromium scenarios. The packaged shop passed database restart, API outage and archive restore checks. A separate development run completed a two-bottle cash pickup. See [engineering handoff](HANDOFF.md).
 
+## PostgreSQL schema · Verified 26 December 2026
+
+[Baseline 001](../database/001_schema.sql) is installed in both isolated local schemas on PostgreSQL 18.7. Each has 62 tables, 101 foreign keys and 150 indexes. The [physical reference](database/SCHEMA.md) and [interactive SVG overview](database/erd/overview.svg) cover all 408 columns through 12 domain sheets. The MongoDB preview remains the only runnable application.
+
+`./scripts/check-postgres` passed schema comparison, access checks, integrity tests and two-session races for the last unit, duplicate checkout and confirmation versus expiry. The initial rehearsal checked nine query plans. A schema-only export replayed successfully in an empty schema and was rolled back. Both schemas finished empty. This does not establish populated recovery or production capacity. See [verification](TESTING.md#postgresql-schema) and [local operations](DOCKER.md).
+
 ## Next action
 
-Try the [preview walkthrough](TESTING.md#perfumera-preview) and [one practice sale](../README.md#try-a-sale). Review the branding, catalog and both sides of the handoff. The target market, currency, delivery rules and real product range remain open. The preview still defaults to EUR, free delivery and all countries.
+**Agree on the application migration plan and dependencies before coding.** [Decision 002](decisions/002-perfumera.md#postgresql-rollout) calls for migrating existing behavior with fresh data before enabling additional features. Keep the MongoDB preview separate.
 
-The next proposed engineering milestone is the [containerized PostgreSQL migration](decisions/002-perfumera.md#postgresql-acceptance-criteria). Agree on data scope and dependencies before implementation. The current shop requires MongoDB in all profiles. Vercel remains a candidate for the web app. Image storage, Spring hosting, a sender and account recovery policy are open. The provisional test domain is recorded in [decision 002](decisions/002-perfumera.md) only.
+1. Choose the Spring persistence approach and schema deployment procedure. Plan least-privilege runtime access, fixtures and the treatment of the legacy order endpoints.
+2. Map current accounts, catalog and cash journeys to the schema. Coordinate slug routing, UUIDv4 retries, version checks and explicit market prices across Spring and SvelteKit. Repeat [application acceptance checks](decisions/002-perfumera.md#postgresql-acceptance-criteria) including a populated restore and rollback on an independent instance.
+3. After migration, review the [preview walkthrough](TESTING.md#perfumera-preview) and [practice sale](../README.md#try-a-sale). Introduce guest tracking, synchronized lists and other new behavior only in approved increments.
 
-Before using real data, complete the [operational checklist](OPERATIONS.md#before-a-pilot) for the chosen stack, rotate any historical keys still in use and repeat [acceptance testing](TESTING.md#manual-acceptance) in staging. There is no public deployment, customer import or scheduled production backup here.
+Before activating each policy, settle delivery fees and thresholds, closed-day and cutoff handling, guest-link lifetime and retention, overlapping offer tie-breaks, zero-balance handoffs, return eligibility and delivery-fee refunds. Hosting, the live catalog and public deployment remain open. Follow the [operational checklist](OPERATIONS.md#before-a-pilot), rotate any historical keys still in use and repeat [staging acceptance](TESTING.md#manual-acceptance) before using real data.

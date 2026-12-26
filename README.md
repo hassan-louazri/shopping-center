@@ -2,7 +2,7 @@
 
 Perfumera is a single-shop perfume storefront inspired by North Africa and the Middle East. Browse four scent families, compare bottle prices, read the journal and pay in cash at delivery or pickup. Spring Boot owns accounts, catalog, inventory and order transactions. SvelteKit renders the shop.
 
-**Local preview only.** The sample perfumes, prices and journal are fictional. The running shop uses a MongoDB replica set. Containerized PostgreSQL is the [production target](docs/decisions/002-perfumera.md) and requires a migration. Hosting, image storage and the launch market remain open.
+**Local preview only.** The sample perfumes, prices and journal are fictional. The running shop uses a MongoDB replica set. The [PostgreSQL schema](docs/database/SCHEMA.md) is verified locally. Application migration is [next](docs/ROADMAP.md#next-action). The launch market is Morocco with MAD pricing. The preview still defaults to EUR. Spring and production database hosting remain open.
 
 ## Start locally
 
@@ -64,6 +64,8 @@ Stop the development processes first so the builds have exclusive use of the out
 ```
 
 This runs type, unit, database, packaging, browser, outage and restore checks. The test database, logs and ports are separate. If the browser reports missing shared libraries, use a supported Linux CI image or workstation with Chromium runtime libraries. For troubleshooting and focused checks see [Testing](docs/TESTING.md).
+
+Verify PostgreSQL separately with `./scripts/check-postgres`. See [local access](docs/DOCKER.md) and the [entity-relationship diagram](docs/database/erd/overview.svg). The preview and `./scripts/check` still use MongoDB.
 
 ## Developer guides
 

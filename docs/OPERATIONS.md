@@ -2,9 +2,11 @@
 
 Start with the [local sale walkthrough](../README.md#try-a-sale) and [verification guide](TESTING.md). These instructions cover the existing **Node, Spring and MongoDB pilot**. No live database, hosting account, DNS, public proxy or scheduled backup is provisioned by this repository.
 
-**Production is pending a database migration.** The [Perfumera decision](decisions/002-perfumera.md) selects containerized PostgreSQL. The current `prod` profile, staff commands and archive tools require MongoDB. A PostgreSQL release needs its own tested deployment, persistent storage, backup, restore and rollback procedures. The storefront uses the Node adapter today. Vercel and image hosting are unconfirmed. Keep the proposed test domain out of live settings.
+**Production is pending a database migration.** The [local PostgreSQL service](DOCKER.md) has the verified [schema](database/SCHEMA.md). The current `prod` profile, staff commands and archive tools require MongoDB. A PostgreSQL release needs its own tested deployment, persistent storage, backup, restore and rollback procedures. The storefront uses the Node adapter today. Cloudflare and Resend are planned. Keep the proposed test domain out of live settings.
 
 ## Before a pilot
+
+The database commands below apply to the MongoDB preview only. Use [PostgreSQL recovery guidance](DOCKER.md#persistence-and-recovery) for the separate local schemas.
 
 1. Confirm Perfumera’s catalog, pricing, currency, service area, flat delivery fee, pickup instructions and contact channel. Replace sample listings with verified bottle sizes, descriptions and images. Review the journal and policies. Only list goods and destinations the operator can serve. Set `SHOP_DELIVERY_COUNTRIES` and verify the public list at `/delivery`. Staff must still check local coverage and address accuracy.
 2. Confirm how staff will handle missed deliveries, cancellations, returns, taxes and customer data retention. Set a recovery point and downtime target. The software records full cash payments at handoff. It has no automated refunds, tax calculation, email, SMS or carrier service.

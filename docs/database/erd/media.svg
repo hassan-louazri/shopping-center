@@ -1,0 +1,428 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1516" height="1897" viewBox="0 0 1516 1897"
+    role="graphics-document document" aria-labelledby="title" aria-describedby="description">
+<title id="title">Perfumera · Images &amp; localized copy</title>
+<desc id="description">brand_translations, images, catalog_images, image_translations, product_translations</desc>
+<style>
+.sans { font-family: Arial, "Liberation Sans", sans-serif }
+.serif { font-family: Georgia, "Liberation Serif", serif }
+.mono { font-family: "Liberation Mono", "Courier New", monospace }
+a:hover rect, a:focus rect, g:target > rect:first-child { stroke: #B06814; stroke-width: 4 }
+.relation:hover > path { stroke-width: 4 }
+</style>
+<rect x="0" y="0" width="1516" height="1897" rx="0" fill="#F4F3F0" stroke="none" />
+<g transform="translate(44 34)" >
+<g transform="translate(44 49)" >
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(0)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(45)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(90)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(135)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(180)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(225)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(270)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+<ellipse rx="11" ry="24" cy="-17" transform="rotate(315)" fill="none" stroke="#9A713D" stroke-width="2.3"/>
+</g>
+<text x="112" y="29" class="sans" font-size="16" font-weight="700" fill="#693356" text-anchor="start">PERFUMERA    /    POSTGRESQL 18</text>
+<text x="110" y="79" class="serif" font-size="46" font-weight="700" fill="#241F33" text-anchor="start">Entity relationships</text>
+<text x="1424" y="70" class="sans" font-size="19" font-weight="500" fill="#505867" text-anchor="end">5 tables    /    20 columns</text>
+<rect x="0" y="113" width="1428" height="1" rx="0" fill="#C9C6CA" stroke="none" />
+<a href="overview.svg"><text x="1424" y="29" class="sans" font-size="17" font-weight="700" fill="#693356" text-anchor="end">←  Full diagram</text></a>
+<text x="0" y="153" class="sans" font-size="15" font-weight="700" fill="#693356" text-anchor="start">RELATIONSHIPS</text>
+<rect x="185" y="146" width="52" height="2" rx="0" fill="#241F33" stroke="none" />
+<g transform="translate(185 147) rotate(0)" fill="none" stroke="#241F33" stroke-width="2.2"><path d="M7 -8 V8"/><path d="M16 -8 V8"/></g>
+<text x="249" y="153" class="sans" font-size="17" font-weight="400" fill="#241F33" text-anchor="start">Exactly one</text>
+<rect x="405" y="146" width="52" height="2" rx="0" fill="#241F33" stroke="none" />
+<g transform="translate(405 147) rotate(0)" fill="none" stroke="#241F33" stroke-width="2.2"><path d="M7 -8 V8"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<text x="469" y="153" class="sans" font-size="17" font-weight="400" fill="#241F33" text-anchor="start">Zero or one</text>
+<rect x="635" y="146" width="52" height="2" rx="0" fill="#241F33" stroke="none" />
+<g transform="translate(635 147) rotate(0)" fill="none" stroke="#241F33" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<text x="699" y="153" class="sans" font-size="17" font-weight="400" fill="#241F33" text-anchor="start">Zero or many</text>
+<rect x="870" y="136" width="44" height="22" rx="5" fill="#693356" stroke="none" />
+<text x="892" y="152" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F01</text>
+<text x="927" y="153" class="sans" font-size="17" font-weight="400" fill="#241F33" text-anchor="start">Foreign key on this end</text>
+<rect x="1160" y="136" width="34" height="22" rx="5" fill="#F7F8FA" stroke="#7B8192" stroke-dasharray="5 3"/>
+<text x="1206" y="153" class="sans" font-size="17" font-weight="400" fill="#241F33" text-anchor="start">Table in another domain</text>
+</g>
+<g transform="translate(44 220)" >
+<g transform="translate(0 0)" id="domain-media">
+<rect x="0" y="0" width="1428" height="600" rx="16" fill="#FFFFFF" stroke="#DADCE2" />
+<rect x="36" y="24" width="44" height="32" rx="7" fill="#785019" stroke="none" />
+<text x="58" y="46" class="mono" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">05</text>
+<text x="97" y="49" class="sans" font-size="27" font-weight="700" fill="#241F33" text-anchor="start">Images &amp; localized copy</text>
+<text x="1392" y="47" class="sans" font-size="16" font-weight="500" fill="#505867" text-anchor="end">5 tables   /   7 foreign keys</text>
+<g id="F37" class="relation"><title>brand_translations_brand_id_fkey · brand_id → brands (id) · 0..N to 1</title>
+<path d="M552 139 H482 C442 139 442 139 388 139 H360" fill="none" stroke="#785019" stroke-width="2"/>
+<g transform="translate(552 139) rotate(180)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<g transform="translate(360 139) rotate(360)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M7 -8 V8"/><path d="M16 -8 V8"/></g>
+<rect x="484" y="129" width="40" height="20" rx="5" fill="#785019" stroke="none" />
+<text x="504" y="143" class="mono" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">F37</text>
+</g>
+<g id="F38" class="relation"><title>catalog_images_fragrance_id_fkey · fragrance_id → fragrances (id) · 0..N to 0..1</title>
+<path d="M876 316 H946 C986 316 986 139 1040 139 H1068" fill="none" stroke="#785019" stroke-width="2"/>
+<g transform="translate(876 316) rotate(0)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<g transform="translate(1068 139) rotate(180)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M7 -8 V8"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<rect x="904" y="306" width="40" height="20" rx="5" fill="#785019" stroke="none" />
+<text x="924" y="320" class="mono" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">F38</text>
+</g>
+<g id="F39" class="relation"><title>catalog_images_image_id_fkey · image_id → images (id) · 0..N to 1</title>
+<path d="M552 329 H482 C442 329 442 329 388 329 H360" fill="none" stroke="#785019" stroke-width="2"/>
+<g transform="translate(552 329) rotate(180)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<g transform="translate(360 329) rotate(360)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M7 -8 V8"/><path d="M16 -8 V8"/></g>
+<rect x="484" y="319" width="40" height="20" rx="5" fill="#785019" stroke="none" />
+<text x="504" y="333" class="mono" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">F39</text>
+</g>
+<g id="F40" class="relation"><title>catalog_images_product_id_fkey · product_id → products (id) · 0..N to 0..1</title>
+<path d="M714 374 V474" fill="none" stroke="#785019" stroke-width="2"/>
+<g transform="translate(714 374) rotate(90)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<g transform="translate(714 474) rotate(270)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M7 -8 V8"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<rect x="694" y="407" width="40" height="20" rx="5" fill="#785019" stroke="none" />
+<text x="714" y="421" class="mono" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">F40</text>
+</g>
+<g id="F41" class="relation"><title>catalog_images_variant_id_fkey · variant_id → product_variants (id) · 0..N to 0..1</title>
+<path d="M876 342 H946 C986 342 986 329 1040 329 H1068" fill="none" stroke="#785019" stroke-width="2"/>
+<g transform="translate(876 342) rotate(0)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<g transform="translate(1068 329) rotate(180)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M7 -8 V8"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<rect x="904" y="332" width="40" height="20" rx="5" fill="#785019" stroke="none" />
+<text x="924" y="346" class="mono" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">F41</text>
+</g>
+<g id="F42" class="relation"><title>image_translations_image_id_fkey · image_id → images (id) · 0..N to 1</title>
+<path d="M198 474 V374" fill="none" stroke="#785019" stroke-width="2"/>
+<g transform="translate(198 474) rotate(-90)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<g transform="translate(198 374) rotate(90)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M7 -8 V8"/><path d="M16 -8 V8"/></g>
+<rect x="178" y="421" width="40" height="20" rx="5" fill="#785019" stroke="none" />
+<text x="198" y="435" class="mono" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">F42</text>
+</g>
+<g id="F43" class="relation"><title>product_translations_product_id_fkey · product_id → products (id) · 0..N to 1</title>
+<path d="M1068 519 H998 C958 519 958 519 904 519 H876" fill="none" stroke="#785019" stroke-width="2"/>
+<g transform="translate(1068 519) rotate(180)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M1 -7 L14 0 L1 7"/><circle cx="20" cy="0" r="5.5" fill="white"/></g>
+<g transform="translate(876 519) rotate(360)" fill="none" stroke="#785019" stroke-width="2.2"><path d="M7 -8 V8"/><path d="M16 -8 V8"/></g>
+<rect x="1000" y="509" width="40" height="20" rx="5" fill="#785019" stroke="none" />
+<text x="1020" y="523" class="mono" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">F43</text>
+</g>
+<a href="catalog.svg#table-brands"><g transform="translate(36 94)" data-ref="brands">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#F7F8FA" stroke="#949CAB" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">brands</text>
+<text x="16" y="60" class="sans" font-size="15" font-weight="500" fill="#505867" text-anchor="start">03   /   Catalog &amp; pricing</text>
+</g></a>
+<a href="#table-brand_translations"><g transform="translate(552 94)" data-entity="brand_translations">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#FFFFFF" stroke="#785019" stroke-width="1.8"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">brand_translations</text>
+<text x="16" y="54" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="46" y="54" class="mono" font-size="13" font-weight="400" fill="#505867" text-anchor="start">brand_id, locale</text>
+</g></a>
+<a href="catalog.svg#table-fragrances"><g transform="translate(1068 94)" data-ref="fragrances">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#F7F8FA" stroke="#949CAB" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">fragrances</text>
+<text x="16" y="60" class="sans" font-size="15" font-weight="500" fill="#505867" text-anchor="start">03   /   Catalog &amp; pricing</text>
+</g></a>
+<a href="#table-images"><g transform="translate(36 284)" data-entity="images">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#FFFFFF" stroke="#785019" stroke-width="1.8"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">images</text>
+<text x="16" y="54" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="46" y="54" class="mono" font-size="13" font-weight="400" fill="#505867" text-anchor="start">id</text>
+</g></a>
+<a href="#table-catalog_images"><g transform="translate(552 284)" data-entity="catalog_images">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#FFFFFF" stroke="#785019" stroke-width="1.8"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">catalog_images</text>
+<text x="16" y="54" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="46" y="54" class="mono" font-size="13" font-weight="400" fill="#505867" text-anchor="start">id</text>
+</g></a>
+<a href="catalog.svg#table-product_variants"><g transform="translate(1068 284)" data-ref="product_variants">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#F7F8FA" stroke="#949CAB" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">product_variants</text>
+<text x="16" y="60" class="sans" font-size="15" font-weight="500" fill="#505867" text-anchor="start">03   /   Catalog &amp; pricing</text>
+</g></a>
+<a href="#table-image_translations"><g transform="translate(36 474)" data-entity="image_translations">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#FFFFFF" stroke="#785019" stroke-width="1.8"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">image_translations</text>
+<text x="16" y="54" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="46" y="54" class="mono" font-size="13" font-weight="400" fill="#505867" text-anchor="start">image_id, locale</text>
+</g></a>
+<a href="catalog.svg#table-products"><g transform="translate(552 474)" data-ref="products">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#F7F8FA" stroke="#949CAB" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">products</text>
+<text x="16" y="60" class="sans" font-size="15" font-weight="500" fill="#505867" text-anchor="start">03   /   Catalog &amp; pricing</text>
+</g></a>
+<a href="#table-product_translations"><g transform="translate(1068 474)" data-entity="product_translations">
+<rect x="0" y="0" width="324" height="90" rx="9" fill="#FFFFFF" stroke="#785019" stroke-width="1.8"/>
+<text x="16" y="28" class="mono" font-size="16" font-weight="700" fill="#241F33" text-anchor="start">product_translations</text>
+<text x="16" y="54" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="46" y="54" class="mono" font-size="13" font-weight="400" fill="#505867" text-anchor="start">product_id, locale</text>
+</g></a>
+</g>
+</g>
+<text x="44" y="884" class="serif" font-size="30" font-weight="700" fill="#241F33" text-anchor="start">Columns &amp; references</text>
+<text x="44" y="919" class="sans" font-size="17" font-weight="400" fill="#505867" text-anchor="start">PK = primary key     •     UQ = single-column unique     •     * = generated column     •     NULL = yes when the column allows nulls</text>
+<text x="44" y="947" class="sans" font-size="17" font-weight="400" fill="#505867" text-anchor="start">Each F number maps child columns to parent columns in order. Counts show children per parent, then parents per child.</text>
+<g transform="translate(44 978)" >
+<g transform="translate(0 0)" id="table-catalog_images">
+<rect x="0" y="0" width="701" height="570" rx="12" fill="#FFFFFF" stroke="#DADCE2" />
+<rect x="0" y="0" width="701" height="58" rx="12" fill="#785019" stroke="none" />
+<rect x="0" y="38" width="701" height="20" rx="0" fill="#785019" stroke="none" />
+<text x="22" y="36" class="mono" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="start">catalog_images</text>
+<text x="679" y="35" class="sans" font-size="15" font-weight="400" fill="#FFFFFF" text-anchor="end">6 fields</text>
+<text x="20" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">KEY</text>
+<text x="76" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">COLUMN</text>
+<text x="318" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">TYPE</text>
+<text x="501" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">NULL</text>
+<text x="561" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">FOREIGN KEY</text>
+<g transform="translate(0 98)" data-column="id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 129)" data-column="image_id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">image_id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">F39</text>
+</g>
+<g transform="translate(0 160)" data-column="product_id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">product_id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start">yes</text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">F40</text>
+</g>
+<g transform="translate(0 191)" data-column="fragrance_id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">fragrance_id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start">yes</text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">F38</text>
+</g>
+<g transform="translate(0 222)" data-column="variant_id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">variant_id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start">yes</text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">F41</text>
+</g>
+<g transform="translate(0 253)" data-column="display_order">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">display_order</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">integer</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<rect x="20" y="294" width="661" height="1" rx="0" fill="#DADCE2" stroke="none" />
+<rect x="20" y="305" width="44" height="22" rx="5" fill="#785019" stroke="none" />
+<text x="42" y="321" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F38</text>
+<text x="76" y="321" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">0..N  →  0..1</text>
+<text x="681" y="320" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="end">ON DELETE CASCADE</text>
+<text x="20" y="349" class="mono" font-size="14" font-weight="400" fill="#241F33" text-anchor="start">fragrance_id → fragrances (id)</text>
+<rect x="20" y="361" width="661" height="1" rx="0" fill="#DADCE2" stroke="none" />
+<rect x="20" y="372" width="44" height="22" rx="5" fill="#785019" stroke="none" />
+<text x="42" y="388" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F39</text>
+<text x="76" y="388" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">0..N  →  1</text>
+<text x="681" y="387" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="end">ON DELETE NO ACTION</text>
+<text x="20" y="416" class="mono" font-size="14" font-weight="400" fill="#241F33" text-anchor="start">image_id → images (id)</text>
+<rect x="20" y="428" width="661" height="1" rx="0" fill="#DADCE2" stroke="none" />
+<rect x="20" y="439" width="44" height="22" rx="5" fill="#785019" stroke="none" />
+<text x="42" y="455" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F40</text>
+<text x="76" y="455" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">0..N  →  0..1</text>
+<text x="681" y="454" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="end">ON DELETE CASCADE</text>
+<text x="20" y="483" class="mono" font-size="14" font-weight="400" fill="#241F33" text-anchor="start">product_id → products (id)</text>
+<rect x="20" y="495" width="661" height="1" rx="0" fill="#DADCE2" stroke="none" />
+<rect x="20" y="506" width="44" height="22" rx="5" fill="#785019" stroke="none" />
+<text x="42" y="522" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F41</text>
+<text x="76" y="522" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">0..N  →  0..1</text>
+<text x="681" y="521" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="end">ON DELETE CASCADE</text>
+<text x="20" y="550" class="mono" font-size="14" font-weight="400" fill="#241F33" text-anchor="start">variant_id → product_variants (id)</text>
+</g>
+</g>
+<g transform="translate(771 978)" >
+<g transform="translate(0 0)" id="table-brand_translations">
+<rect x="0" y="0" width="701" height="307" rx="12" fill="#FFFFFF" stroke="#DADCE2" />
+<rect x="0" y="0" width="701" height="58" rx="12" fill="#785019" stroke="none" />
+<rect x="0" y="38" width="701" height="20" rx="0" fill="#785019" stroke="none" />
+<text x="22" y="36" class="mono" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="start">brand_translations</text>
+<text x="679" y="35" class="sans" font-size="15" font-weight="400" fill="#FFFFFF" text-anchor="end">4 fields</text>
+<text x="20" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">KEY</text>
+<text x="76" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">COLUMN</text>
+<text x="318" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">TYPE</text>
+<text x="501" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">NULL</text>
+<text x="561" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">FOREIGN KEY</text>
+<g transform="translate(0 98)" data-column="brand_id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">brand_id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">F37</text>
+</g>
+<g transform="translate(0 129)" data-column="locale">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">locale</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">locale_code</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 160)" data-column="name">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">name</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">nonblank</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start">yes</text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 191)" data-column="description">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">description</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">nonblank</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<rect x="20" y="232" width="661" height="1" rx="0" fill="#DADCE2" stroke="none" />
+<rect x="20" y="243" width="44" height="22" rx="5" fill="#785019" stroke="none" />
+<text x="42" y="259" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F37</text>
+<text x="76" y="259" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">0..N  →  1</text>
+<text x="681" y="258" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="end">ON DELETE CASCADE</text>
+<text x="20" y="287" class="mono" font-size="14" font-weight="400" fill="#241F33" text-anchor="start">brand_id → brands (id)</text>
+</g>
+</g>
+<g transform="translate(771 1311)" >
+<g transform="translate(0 0)" id="table-product_translations">
+<rect x="0" y="0" width="701" height="307" rx="12" fill="#FFFFFF" stroke="#DADCE2" />
+<rect x="0" y="0" width="701" height="58" rx="12" fill="#785019" stroke="none" />
+<rect x="0" y="38" width="701" height="20" rx="0" fill="#785019" stroke="none" />
+<text x="22" y="36" class="mono" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="start">product_translations</text>
+<text x="679" y="35" class="sans" font-size="15" font-weight="400" fill="#FFFFFF" text-anchor="end">4 fields</text>
+<text x="20" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">KEY</text>
+<text x="76" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">COLUMN</text>
+<text x="318" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">TYPE</text>
+<text x="501" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">NULL</text>
+<text x="561" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">FOREIGN KEY</text>
+<g transform="translate(0 98)" data-column="product_id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">product_id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">F43</text>
+</g>
+<g transform="translate(0 129)" data-column="locale">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">locale</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">locale_code</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 160)" data-column="name">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">name</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">nonblank</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start">yes</text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 191)" data-column="story">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">story</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">nonblank</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<rect x="20" y="232" width="661" height="1" rx="0" fill="#DADCE2" stroke="none" />
+<rect x="20" y="243" width="44" height="22" rx="5" fill="#785019" stroke="none" />
+<text x="42" y="259" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F43</text>
+<text x="76" y="259" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">0..N  →  1</text>
+<text x="681" y="258" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="end">ON DELETE CASCADE</text>
+<text x="20" y="287" class="mono" font-size="14" font-weight="400" fill="#241F33" text-anchor="start">product_id → products (id)</text>
+</g>
+</g>
+<g transform="translate(44 1574)" >
+<g transform="translate(0 0)" id="table-image_translations">
+<rect x="0" y="0" width="701" height="276" rx="12" fill="#FFFFFF" stroke="#DADCE2" />
+<rect x="0" y="0" width="701" height="58" rx="12" fill="#785019" stroke="none" />
+<rect x="0" y="38" width="701" height="20" rx="0" fill="#785019" stroke="none" />
+<text x="22" y="36" class="mono" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="start">image_translations</text>
+<text x="679" y="35" class="sans" font-size="15" font-weight="400" fill="#FFFFFF" text-anchor="end">3 fields</text>
+<text x="20" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">KEY</text>
+<text x="76" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">COLUMN</text>
+<text x="318" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">TYPE</text>
+<text x="501" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">NULL</text>
+<text x="561" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">FOREIGN KEY</text>
+<g transform="translate(0 98)" data-column="image_id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">image_id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start">F42</text>
+</g>
+<g transform="translate(0 129)" data-column="locale">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">locale</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">locale_code</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 160)" data-column="alt_text">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">alt_text</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">nonblank</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<rect x="20" y="201" width="661" height="1" rx="0" fill="#DADCE2" stroke="none" />
+<rect x="20" y="212" width="44" height="22" rx="5" fill="#785019" stroke="none" />
+<text x="42" y="228" class="mono" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">F42</text>
+<text x="76" y="228" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">0..N  →  1</text>
+<text x="681" y="227" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="end">ON DELETE CASCADE</text>
+<text x="20" y="256" class="mono" font-size="14" font-weight="400" fill="#241F33" text-anchor="start">image_id → images (id)</text>
+</g>
+</g>
+<g transform="translate(771 1644)" >
+<g transform="translate(0 0)" id="table-images">
+<rect x="0" y="0" width="701" height="209" rx="12" fill="#FFFFFF" stroke="#DADCE2" />
+<rect x="0" y="0" width="701" height="58" rx="12" fill="#785019" stroke="none" />
+<rect x="0" y="38" width="701" height="20" rx="0" fill="#785019" stroke="none" />
+<text x="22" y="36" class="mono" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="start">images</text>
+<text x="679" y="35" class="sans" font-size="15" font-weight="400" fill="#FFFFFF" text-anchor="end">3 fields</text>
+<text x="20" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">KEY</text>
+<text x="76" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">COLUMN</text>
+<text x="318" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">TYPE</text>
+<text x="501" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">NULL</text>
+<text x="561" y="84" class="sans" font-size="12" font-weight="700" fill="#505867" text-anchor="start">FOREIGN KEY</text>
+<g transform="translate(0 98)" data-column="id">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">PK</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="700" fill="#241F33" text-anchor="start">id</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">entity_id</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 129)" data-column="object_key">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#FFFFFF" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start">UQ</text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">object_key</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">nonblank</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+<g transform="translate(0 160)" data-column="created_at">
+<rect x="2" y="0" width="697" height="31" rx="0" fill="#F3F5F7" stroke="none" />
+<text x="20" y="21" class="mono" font-size="14" font-weight="700" fill="#785019" text-anchor="start"></text>
+<text x="76" y="21" class="mono" font-size="15" font-weight="400" fill="#241F33" text-anchor="start">created_at</text>
+<text x="318" y="21" class="mono" font-size="14" font-weight="400" fill="#505867" text-anchor="start">timestamptz</text>
+<text x="501" y="21" class="sans" font-size="14" font-weight="400" fill="#505867" text-anchor="start"></text>
+<text x="561" y="21" class="mono" font-size="13" font-weight="700" fill="#785019" text-anchor="start"></text>
+</g>
+</g>
+</g>
+</svg>

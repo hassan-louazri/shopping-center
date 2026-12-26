@@ -1,8 +1,8 @@
 # How the shop works
 
-Perfumera sells perfumes directly to customers. One shop operator manages stock, contacts customers and records cash at handoff. The catalog uses a single currency and a flat delivery charge.
+Perfumera sells perfumes directly to customers. One shop operator manages stock, contacts customers and records cash at handoff. The current preview uses a single currency and a flat delivery charge.
 
-The diagram shows the [implemented pilot](decisions/001-platform.md). [Decision 002](decisions/002-perfumera.md) records the production target of containerized PostgreSQL and what must pass before switching. Both the local and production profiles currently require MongoDB.
+The diagram shows the [implemented pilot](decisions/001-platform.md). [Decision 002](decisions/002-perfumera.md) records the PostgreSQL target and what must pass before switching. Both the local and production profiles currently require MongoDB.
 
 ```text
 Browser
@@ -14,6 +14,16 @@ SvelteKit on Node   ── private HTTP ──▶   Spring Boot   ──▶   Mo
   ├─ device bag and saved list           ├─ pricing          orders
   └─ journal and static images           └─ transactions
 ```
+
+## PostgreSQL storage
+
+[Compose](../compose.yaml) runs PostgreSQL 18 separately. The [physical schema](database/SCHEMA.md) is installed in `perfumera.dev` and `perfumera.test` with different owner logins. Neither Spring profile connects to it yet. The [ERD](database/erd/overview.svg) shows the table relationships and links to each domain.
+
+- Catalog pages own a slug per family and concentration or gift-set group. Each purchasable size has its own variant, market prices and inventory references. Locale is independent of market.
+- A receipt records priced lines. Separate frozen components record stock demand by location. Shipment custody, customer cash, carrier remittance, returns and refunds remain distinct.
+- Database checks include ownership across related records, guest contact and address requirements, available stock and unique request keys. [Spring transactions](database/SCHEMA.md#enforcement-boundary) must still authorize access, compare retries, check quotes and update stock, movements and order state together.
+
+The following sections describe the running MongoDB preview. Follow the [roadmap](ROADMAP.md#next-action) before switching.
 
 ## Where a change belongs
 
